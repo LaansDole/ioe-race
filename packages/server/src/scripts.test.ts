@@ -86,3 +86,25 @@ describe('package scripts', () => {
     expect(missing).toEqual([]);
   });
 });
+
+function rootScripts(): [string, string][] {
+  const dir = join(ROOT, 'scripts');
+  return readdirSync(dir)
+    .filter((name) => name.endsWith('.mjs'))
+    .map((name) => [name, readFileSync(join(dir, name), 'utf8')]);
+}
+
+describe('root scripts', () => {
+  // C1: on Windows a child started through a shell (or a .cmd shim such as pnpm) is cmd.exe; kill()
+  // ends that wrapper and the real process keeps its port.
+  it('start children as node itself, never through a shell or pnpm', () => {
+    const scripts = rootScripts();
+    expect(scripts.map(([name]) => name)).toEqual(expect.arrayContaining(['dev.mjs', 'start.mjs']));
+    for (const [name, source] of scripts) {
+      expect(source, name).not.toMatch(/\bshell\s*:/);
+      expect(source, name).not.toMatch(/\bexec(?:Sync)?\(/);
+      const commands = [...source.matchAll(/\bspawn(?:Sync)?\(\s*([^,)]+)/g)].map((m) => m[1].trim());
+      expect(commands.filter((command) => command !== 'process.execPath'), name).toEqual([]);
+    }
+  });
+});

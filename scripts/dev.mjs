@@ -4,7 +4,6 @@ import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const isWindows = process.platform === 'win32';
 const serverDir = resolve('packages', 'server');
 let stopping = false;
 let restarting = false;
@@ -39,8 +38,12 @@ function startServer() {
 
 let server = startServer();
 
-// pnpm is a .cmd shim on Windows, which Node only spawns through a shell. The arguments are constants.
-const client = spawn('pnpm', ['--filter', '@ioe-race/client', 'dev'], { stdio: 'inherit', shell: isWindows });
+// Vite's own entry file under Node, like the server: through pnpm (a .cmd shim on Windows) kill() would
+// end only the cmd.exe wrapper and leave Vite holding port 5173.
+const client = spawn(process.execPath, [join('node_modules', 'vite', 'bin', 'vite.js')], {
+  cwd: resolve('packages', 'client'),
+  stdio: 'inherit',
+});
 client.on('exit', (code) => stop(code ?? 1));
 
 let debounce;
