@@ -28,4 +28,11 @@ describe('nickname', () => {
     expect(validateNickname('Đức Lộc', []).ok).toBe(true);
     expect(validateNickname('Essex', []).ok).toBe(true);
   });
+  it('strips bidi overrides, isolates and zero-width characters that spoof names on the projector', () => {
+    // A name that renders as something else on every screen that shows it.
+    expect(validateNickname('An\u202Ebol', ['Lan'])).toEqual({ ok: true, nickname: 'Anbol' });
+    // Zero-width characters make a visually identical duplicate of a taken name.
+    expect(validateNickname('An\u200B', ['An'])).toEqual({ ok: false, error: 'nickname_taken' });
+    expect(cleanNickname('L\u2066an\u2069\uFEFF')).toBe('Lan');
+  });
 });

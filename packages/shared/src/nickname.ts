@@ -15,7 +15,7 @@ const BLOCKED_SUBSTRINGS = ['fuck', 'shit', 'bitch', 'pussy', 'nigg', 'porn', 'd
 export function cleanNickname(raw: string): string {
   return raw
     .normalize('NFC')
-    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
