@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { grade } from './grading';
 import { shuffle, toPublicQuestion } from './publicQuestion';
 import { publicQuestionSchema } from './schemas';
 import { fillSecret, makeQuiz, seededRng } from './testing/fixtures';
@@ -76,6 +77,20 @@ describe('toPublicQuestion', () => {
       expect(pub.options).toEqual([]);
       expect(pub.chips).toEqual([]);
       expect(pub).toMatchObject({ id: q.id, type: q.type, prompt: q.prompt, timerS: q.timerS, mediaPath: null });
+    }
+  });
+});
+
+describe('scramble vs grading (review A3)', () => {
+  it('never deals chips that grade() already accepts, even when two chips differ only by case', () => {
+    const q: Question = {
+      id: 'o', barrierIndex: 0, isBackup: false, type: 'order', prompt: 'Order', options: [],
+      answer: { type: 'order', orders: [['The', 'boy', 'kicked', 'the', 'ball']] },
+      timerS: 30, mediaPath: null,
+    };
+    for (let seed = 1; seed <= 3000; seed++) {
+      const { chips } = toPublicQuestion(q, seededRng(seed));
+      expect(grade(q.answer, { type: 'order', words: chips }), `seed ${seed}`).toBe(false);
     }
   });
 });

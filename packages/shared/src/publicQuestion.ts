@@ -1,3 +1,4 @@
+import { normalizeText } from './grading';
 import type { PublicQuestion, Question } from './types';
 
 /** Fisher-Yates on a copy. */
@@ -10,8 +11,9 @@ export function shuffle<T>(items: readonly T[], rng: () => number): T[] {
   return out;
 }
 
+/** Compared the way grade() compares, so chips that differ only by case never arrive already correct. */
 function sameSequence(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((w, i) => w === b[i]);
+  return a.length === b.length && a.every((w, i) => normalizeText(w) === normalizeText(b[i]));
 }
 
 /** Shuffle the first accepted order until the result is not itself an accepted order. */
