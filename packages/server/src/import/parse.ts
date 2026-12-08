@@ -16,6 +16,7 @@ export type ImportIssueCode =
   | 'empty_prompt'
   | 'bad_options'
   | 'bad_answer'
+  | 'ambiguous_answer'
   | 'bad_timer'
   | 'orphan_backup'
   | 'bad_json'
@@ -58,10 +59,11 @@ function parseAnswer(type: Question['type'], optionsCell: string, answerCell: st
       if (texts.length < 2 || texts.length > 4) return 'bad_options';
       const options = texts.map((text) => ({ id: newId(), text }));
       const position = /^\d+$/.test(answerCell) ? Number(answerCell) : 0;
-      const chosen =
-        position >= 1 && position <= options.length
-          ? options[position - 1]
-          : options.find((o) => o.text === answerCell);
+      const byPosition = position >= 1 && position <= options.length ? options[position - 1] : undefined;
+      const byText = options.filter((o) => o.text === answerCell);
+      // "3|2|1" with answer "1": the first option, or the option that reads 1? Ask instead of guessing.
+      if (byPosition && byText.length === 1 && byText[0] !== byPosition) return 'ambiguous_answer';
+      const chosen = byPosition ?? byText[0];
       return chosen ? { options, answer: { type: 'mc', optionId: chosen.id } } : 'bad_answer';
     }
     case 'tf': {

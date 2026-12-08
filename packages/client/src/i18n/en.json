@@ -149,6 +149,7 @@
     "empty_prompt": "Enter a prompt.",
     "bad_options": "Give a multiple-choice question 2 to 4 options separated by |.",
     "bad_answer": "Fix the answer so it matches the question type.",
+    "ambiguous_answer": "The answer is a number that is also the text of a different option. Change the options or the answer so it is clear.",
     "bad_timer": "Set timer to 5 to 300 seconds, or leave it empty.",
     "orphan_backup": "Put a backup row directly below a main question.",
     "bad_json": "Fix the JSON: it is not a valid quiz.",

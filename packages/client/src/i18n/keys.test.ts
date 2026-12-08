@@ -25,7 +25,7 @@ const ISSUE_CODES = [
 ];
 const IMPORT_CODES = [
   'empty', 'missing_column', 'bad_type', 'empty_prompt', 'bad_options', 'bad_answer', 'bad_timer',
-  'orphan_backup', 'bad_json', 'too_large',
+  'orphan_backup', 'bad_json', 'too_large', 'ambiguous_answer',
 ];
 const ERROR_CODES = [
   'unauthenticated', 'bad_credentials', 'already_setup', 'bad_password', 'bad_name', 'bad_request', 'not_found',

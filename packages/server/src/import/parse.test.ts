@@ -174,3 +174,13 @@ describe('parseImport json', () => {
     expect(parseImport('json', JSON.stringify({ title: 'Thiếu câu hỏi' }))).toEqual(badJson);
   });
 });
+
+describe('parseImport csv: review A11', () => {
+  it('a numeric mc answer that is also the text of a different option is reported, not guessed', () => {
+    const csv = [HEADER, 'mc,Pick,3|2|1,1,', 'mc,Pick,1|2|3,1,', 'mc,Pick,10|20|30,2,', 'mc,Pick,3|2|1,2,'].join('\n');
+    expect(parseImport('csv', csv)).toEqual({ ok: false, issues: [{ row: 1, code: 'ambiguous_answer' }] });
+    // Position and text agree, or the number is no option's text: still read as a position.
+    const quiz = quizOf(parseImport('csv', [HEADER, 'mc,Pick,1|2|3,1,', 'mc,Pick,10|20|30,2,', 'mc,Pick,3|2|1,2,'].join('\n')));
+    expect(quiz.questions.map((q) => q.options.find((o) => q.answer.type === 'mc' && o.id === q.answer.optionId)!.text)).toEqual(['1', '20', '2']);
+  });
+});

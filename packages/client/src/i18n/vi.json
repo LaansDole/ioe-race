@@ -149,6 +149,7 @@
     "empty_prompt": "Nhập đề bài.",
     "bad_options": "Trắc nghiệm cần 2 đến 4 phương án, tách bằng |.",
     "bad_answer": "Sửa cột answer cho khớp với dạng câu hỏi.",
+    "ambiguous_answer": "Cột answer là số nhưng cũng trùng nội dung một phương án khác. Sửa phương án hoặc viết lại đáp án cho rõ.",
     "bad_timer": "Ghi timer là số giây từ 5 đến 300, hoặc để trống.",
     "orphan_backup": "Đặt câu dự phòng ngay dưới một câu hỏi chính.",
     "bad_json": "Sửa JSON: nội dung không đúng định dạng bộ câu hỏi.",
