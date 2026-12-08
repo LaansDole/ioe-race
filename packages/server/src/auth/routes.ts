@@ -24,8 +24,10 @@ export function isLocalAddress(
   ip: string,
   interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> = networkInterfaces(),
 ): boolean {
-  if (ip === '127.0.0.1' || ip === '::1') return true;
-  return Object.values(interfaces).some((list) => list?.some((a) => a.address === ip));
+  // '::ffff:a.b.c.d' is an IPv4 peer seen through a dual-stack socket; '%en0' is a link-local zone id.
+  const address = ip.replace(/%.*$/, '').replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, '');
+  if (address === '::1' || /^127(?:\.\d{1,3}){3}$/.test(address)) return true;
+  return address !== '' && Object.values(interfaces).some((list) => list?.some((a) => a.address === address));
 }
 
 /** The classroom LAN is the adversary: cap password guessing on the one teacher account.

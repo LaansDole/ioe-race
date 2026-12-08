@@ -215,4 +215,17 @@ describe('auth routes', () => {
     }
   });
 
+  it('A9: loopback and own addresses are recognised in every spelling', () => {
+    const own = { en0: [{ address: '192.168.1.20' }, { address: 'fe80::1c2d:3e4f:5a6b:7c8d' }] } as unknown as NodeJS.Dict<
+      NetworkInterfaceInfo[]
+    >;
+    for (const ip of ['127.0.0.1', '127.5.6.7', '::1', '::ffff:127.0.0.1', '::FFFF:127.9.9.9', '192.168.1.20',
+      '::ffff:192.168.1.20', 'fe80::1c2d:3e4f:5a6b:7c8d%en0']) {
+      expect(isLocalAddress(ip, own), ip).toBe(true);
+    }
+    for (const ip of ['192.168.1.21', '::ffff:192.168.1.21', '128.0.0.1', '1127.0.0.1', '127.0.0.1.evil', 'fe80::2%en0', '']) {
+      expect(isLocalAddress(ip, own), ip).toBe(false);
+    }
+  });
+
 });
