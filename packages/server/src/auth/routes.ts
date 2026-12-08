@@ -12,10 +12,16 @@ const loginBody = z.object({ password: z.string().max(200) });
 function startSession(reply: FastifyReply, deps: AppDeps, teacherId: string): void {
   reply.setCookie(SID_COOKIE, deps.auth.create(teacherId), { httpOnly: true, sameSite: 'lax', path: '/' });
 }
+/** The classroom LAN is the adversary: cap password guessing on the one teacher account.
+ * ponytail: a fixed in-memory lockout; per-IP backoff only if a proxy ever sits in front. */
+const LOCK_AFTER_FAILURES = 5;
+const LOCKOUT_MS = 30_000;
+let loginFailures = 0;
+let lockedUntil = 0;
 
-// ponytail: no login rate limit; the server is only reachable on the classroom LAN.
 export function registerAuthRoutes(fastify: FastifyInstance, deps: AppDeps): void {
   fastify.get('/api/auth/me', async (request) => {
+
     const teacher = deps.teachers.get();
     const sid = request.cookies[SID_COOKIE];
     const authenticated = teacher !== null && sid !== undefined && deps.auth.get(sid) === teacher.id;
@@ -40,10 +46,18 @@ export function registerAuthRoutes(fastify: FastifyInstance, deps: AppDeps): voi
   fastify.post('/api/auth/login', async (request, reply) => {
     const body = loginBody.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: 'bad_request' });
+    const now = deps.config.now();
+    if (now < lockedUntil) return reply.code(429).send({ error: 'locked' });
     const teacher = deps.teachers.get();
     if (!teacher || !(await verifyPassword(body.data.password, teacher.passwordHash))) {
+      loginFailures += 1;
+      if (loginFailures >= LOCK_AFTER_FAILURES) {
+        lockedUntil = now + LOCKOUT_MS;
+        loginFailures = 0;
+      }
       return reply.code(401).send({ error: 'bad_credentials' });
     }
+    loginFailures = 0;
     startSession(reply, deps, teacher.id);
     return { name: teacher.name };
   });

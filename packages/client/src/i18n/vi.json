@@ -156,6 +156,7 @@
   "errors": {
     "unauthenticated": "Phiên đăng nhập đã hết. Đăng nhập lại.",
     "bad_credentials": "Sai mật khẩu. Thử lại.",
+    "locked": "Sai mật khẩu nhiều lần. Đợi nửa phút rồi thử lại.",
     "already_setup": "Máy này đã có tài khoản giáo viên. Đăng nhập.",
     "bad_password": "Nhập mật khẩu có ít nhất 6 ký tự.",
     "bad_name": "Nhập tên của bạn.",

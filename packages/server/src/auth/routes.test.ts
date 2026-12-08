@@ -89,4 +89,29 @@ describe('auth routes', () => {
     expect(res.cookies.find((c) => c.name === 'sid')!.value).toBe('');
     expect((await me(cookie)).authenticated).toBe(false);
   });
+
+  it('login is locked after five failures and recovers after the lockout', async () => {
+    let now = 1_700_000_000_000;
+    const app2 = await createApp({ ...loadConfig({ DB_PATH: ':memory:' }), now: () => now });
+    const post = (payload?: object) => app2.fastify.inject({ method: 'POST', url: '/api/auth/login', payload });
+    try {
+      await app2.fastify.inject({ method: 'POST', url: '/api/auth/setup', payload: { name: 'Cô Lan', password: 'secret12' } });
+      for (let i = 0; i < 5; i++) {
+        const wrong = await post({ password: `guess-${i}` });
+        expect(wrong.statusCode).toBe(401);
+        expect(wrong.json()).toEqual({ error: 'bad_credentials' });
+      }
+      // The right password is also refused while the lock is on.
+      const locked = await post({ password: 'secret12' });
+      expect(locked.statusCode).toBe(429);
+      expect(locked.json()).toEqual({ error: 'locked' });
+      now += 30_000;
+      expect((await post({ password: 'secret12' })).statusCode).toBe(200);
+      // A successful login clears the failure count: four misses do not lock.
+      for (let i = 0; i < 4; i++) expect((await post({ password: 'nope' })).statusCode).toBe(401);
+      expect((await post({ password: 'secret12' })).statusCode).toBe(200);
+    } finally {
+      await app2.close();
+    }
+  });
 });
