@@ -31,9 +31,18 @@ CREATE INDEX attempt_session ON attempt(session_id, id);
 CREATE INDEX question_quiz ON question(quiz_id, position);
 `;
 
+const LATEST_VERSION = 1;
+
 /** Brings the schema up to date. Each version runs once, inside a transaction. */
 export function migrate(db: Db): void {
   const version = db.pragma('user_version', { simple: true }) as number;
+  if (version > LATEST_VERSION) {
+    throw new Error(
+      `Cơ sở dữ liệu này do phiên bản mới hơn của Về Đích tạo ra (lược đồ ${version}, bản này chỉ hiểu đến ${LATEST_VERSION}). ` +
+        `Cập nhật ứng dụng rồi chạy lại. / This database was written by a newer version of Về Đích ` +
+        `(schema ${version}, this build understands up to ${LATEST_VERSION}). Update the app and start it again.`,
+    );
+  }
   if (version < 1) {
     db.transaction(() => {
       db.exec(SCHEMA_V1);
@@ -44,8 +53,13 @@ export function migrate(db: Db): void {
 
 export function openDb(path: string): Db {
   const db = new Database(path);
-  db.pragma('foreign_keys = ON');
-  if (path !== ':memory:') db.pragma('journal_mode = WAL');
-  migrate(db);
+  try {
+    db.pragma('foreign_keys = ON');
+    if (path !== ':memory:') db.pragma('journal_mode = WAL');
+    migrate(db);
+  } catch (err) {
+    db.close();
+    throw err;
+  }
   return db;
 }

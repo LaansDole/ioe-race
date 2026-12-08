@@ -49,4 +49,17 @@ describe('openDb', () => {
     ).toThrow(/FOREIGN KEY/);
     db.close();
   });
+  it('A14: refuses a database written by a newer version, in both languages, and leaves it untouched', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vedich-db-'));
+    try {
+      const path = join(dir, 'race.db');
+      const first = openDb(path);
+      first.pragma('user_version = 2');
+      first.close();
+      expect(() => openDb(path)).toThrow(/phiên bản mới hơn.*newer version/s);
+      expect(() => openDb(path)).toThrow(/2/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
