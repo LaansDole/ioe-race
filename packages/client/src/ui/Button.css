@@ -56,7 +56,7 @@
   color: var(--ink);
 }
 
-.btn[data-variant='secondary']:hover:not(:disabled) {
+.btn[data-variant='secondary']:hover:not(:disabled, [aria-pressed='true']) {
   background: var(--concrete);
 }
 

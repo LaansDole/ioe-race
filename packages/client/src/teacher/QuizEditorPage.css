@@ -1,0 +1,314 @@
+.editor {
+  display: grid;
+  gap: var(--sp-6);
+}
+
+.editor-load {
+  display: grid;
+  gap: var(--sp-3);
+  justify-items: start;
+}
+
+.editor-muted {
+  color: var(--ink-3);
+}
+
+.glyph {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* Sticky action bar: the one primary on this screen lives here. */
+.editor-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: calc(-1 * var(--sp-8));
+  margin-inline: calc(-1 * var(--sp-6));
+  padding: var(--sp-3) var(--sp-6);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.editor-back {
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
+.editor-status {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  font-size: 0.9375rem;
+}
+
+.editor-status[data-state='saved'] {
+  color: var(--go-green);
+}
+
+.editor-status[data-state='dirty'] {
+  color: var(--ink-2);
+}
+
+.editor-status[data-state='saving'] {
+  color: var(--ink-3);
+}
+
+.editor-status[data-state='error'] {
+  color: var(--penalty-red);
+  font-weight: 600;
+}
+
+.btn.editor-save {
+  height: 44px;
+  font-size: 1.25rem;
+}
+
+.editor-quiz {
+  display: grid;
+  gap: var(--sp-6);
+}
+
+.editor-rules-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+.editor-rules {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.editor-rules legend {
+  margin-bottom: var(--sp-3);
+  padding: 0;
+  color: var(--ink-2);
+}
+
+.editor-body {
+  display: grid;
+  align-items: start;
+  gap: var(--sp-6);
+}
+
+.editor-issues {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+.editor-issues h2 {
+  color: var(--ink-2);
+}
+
+.editor-ready {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--go-green);
+  font-weight: 600;
+}
+
+.issue-list {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.issue-list li {
+  padding-left: var(--sp-3);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/* Errors and warnings sit under separate headings; the rule is a second signal, not the only one. */
+.issue-list li[data-kind='error'] {
+  border-left: 4px solid var(--penalty-red);
+}
+
+.issue-list li[data-kind='warning'] {
+  border-left: 4px solid var(--ink-3);
+}
+
+.issue-list a {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.editor-barriers {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .editor-body {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .editor-issues {
+    position: sticky;
+    top: 80px;
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .editor-barriers {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+.barrier {
+  position: relative;
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  scroll-margin-top: 96px;
+}
+
+/* Drop target: a 2 px ink bar along the top edge, laid over the border so nothing shifts. */
+.barrier[data-drag-over='true']::before {
+  content: '';
+  position: absolute;
+  inset: -1px -1px auto;
+  height: 2px;
+  background: var(--ink);
+}
+
+.barrier-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.barrier-grip {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 36px;
+  color: var(--ink-3);
+  cursor: grab;
+}
+
+.barrier-grip:active {
+  cursor: grabbing;
+}
+
+.barrier-title {
+  flex: 1;
+}
+
+.barrier-backups {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.backups-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 36px;
+  padding: 0 var(--sp-2) 0 0;
+  background: none;
+  border: 0;
+  border-radius: var(--r-plate);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.backups-chevron {
+  transition: transform var(--dur-state) var(--ease-out);
+}
+
+.backups-toggle[aria-expanded='true'] .backups-chevron {
+  transform: rotate(90deg);
+}
+
+.question {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+}
+
+.question-label {
+  color: var(--ink-2);
+}
+
+.question-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px auto;
+  align-items: end;
+  gap: var(--sp-4);
+}
+
+.btn.question-delete {
+  height: 48px;
+}
+
+.options {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.option {
+  display: grid;
+  grid-template-columns: 40px 24px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1);
+  border-radius: var(--r-control);
+}
+
+.option[data-correct='true'] {
+  background: var(--go-green-tint);
+}
+
+.option-key {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--concrete-2);
+  border-radius: var(--r-plate);
+  font-size: 1.125rem;
+}
+
+.option[data-correct='true'] .option-key {
+  background: var(--go-green);
+  color: var(--paper);
+}
+
+.option input[type='radio'] {
+  width: 20px;
+  height: 20px;
+  margin: 0 2px;
+  accent-color: var(--ink);
+}
+
+.btn.option-remove {
+  width: 44px;
+  padding: 0;
+}
+
+.option-add {
+  align-self: flex-start;
+  margin-top: var(--sp-1);
+}
+
+.editor-add {
+  justify-self: start;
+}

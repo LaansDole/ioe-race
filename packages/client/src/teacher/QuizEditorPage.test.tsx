@@ -1,0 +1,154 @@
+import type { Quiz, QuizInput } from '@ioe-race/shared';
+import { makeQuiz } from '@ioe-race/shared/testing';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Route, Routes, useParams } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+import { jsonError, mockFetch, type MockHandler } from '../test/mockFetch';
+import { renderApp } from '../test/render';
+import { QuizEditorPage } from './QuizEditorPage';
+
+const authed = { setupRequired: false, authenticated: true, name: 'Cô Lan' };
+const quiz: Quiz = { id: 'z1', title: 'Unit 3', createdAt: 0, updatedAt: 0, ...makeQuiz(5, 1) };
+
+function HostProbe() {
+  return <p>{`host ${useParams().id}`}</p>;
+}
+
+function show(routes: Record<string, MockHandler> = {}) {
+  const mock = mockFetch({
+    'GET /api/auth/me': () => authed,
+    'GET /api/quizzes/z1': () => quiz,
+    'GET /api/quizzes/z1/validate': () => ({ errors: [], warnings: [] }),
+    ...routes,
+  });
+  renderApp(
+    <Routes>
+      <Route path="/teacher/quiz/:id" element={<QuizEditorPage />} />
+      <Route path="/teacher/session/:id" element={<HostProbe />} />
+    </Routes>,
+    { route: '/teacher/quiz/z1' },
+  );
+  return mock;
+}
+
+const status = () => screen.getByTestId('editor-save-status');
+
+describe('QuizEditorPage', () => {
+  it('loads the quiz into barrier and question fields with backups collapsed', async () => {
+    const user = userEvent.setup();
+    show();
+    expect(await screen.findByTestId('editor-title')).toHaveValue('Unit 3');
+    expect(screen.getByTestId('editor-race-limit')).toHaveValue(10);
+    expect(screen.getByTestId('editor-penalty')).toHaveValue(5);
+    expect(screen.getByTestId('editor-barrier-count')).toHaveValue(null);
+    for (let b = 0; b < 5; b++) expect(screen.getByTestId(`barrier-${b}`)).toBeInTheDocument();
+    expect(screen.getByTestId('q-0-p-type')).toHaveValue('mc');
+    expect(screen.getByTestId('q-0-p-timer')).toHaveValue(30);
+    expect(screen.getByTestId('q-0-p-opt-1')).toHaveValue('Option b of q0');
+    expect(screen.getByTestId('q-0-p-opt-1-correct')).toBeChecked();
+    expect(screen.getByTestId('q-1-p-tf-true')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('q-1-p-tf-false')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('q-2-p-accepted')).toHaveValue('SECRET-q2');
+    expect(screen.getByTestId('q-3-p-order')).toHaveValue('q3-one q3-two q3-three');
+    expect(screen.queryByTestId('q-0-p-delete')).toBeNull();
+    expect(status()).toHaveAttribute('data-state', 'saved');
+    expect(await within(screen.getByTestId('editor-issues')).findByText('Sẵn sàng tổ chức đua.')).toBeInTheDocument();
+
+    expect(screen.queryByTestId('q-0-b0-prompt')).toBeNull();
+    await user.click(screen.getByTestId('barrier-0-backups-toggle'));
+    expect(screen.getByTestId('barrier-0-backups-toggle')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('q-0-b0-prompt')).toHaveValue('True or false (q0b0)');
+  });
+
+  it('edits mark the quiz unsaved; save PUTs the draft, rechecks issues and returns to saved', async () => {
+    const user = userEvent.setup();
+    const { calls } = show({ 'PUT /api/quizzes/z1': () => quiz });
+    const title = await screen.findByTestId('editor-title');
+    await user.clear(title);
+    await user.type(title, 'Unit 3B');
+    const limit = screen.getByTestId('editor-race-limit');
+    await user.clear(limit);
+    await user.type(limit, '15');
+    expect(status()).toHaveAttribute('data-state', 'dirty');
+
+    await user.click(screen.getByTestId('editor-save'));
+    await waitFor(() => expect(status()).toHaveAttribute('data-state', 'saved'));
+    const body = calls.find((c) => c.key === 'PUT /api/quizzes/z1')!.body as QuizInput;
+    expect(body.title).toBe('Unit 3B');
+    expect(body.settings.raceLimitS).toBe(900);
+    expect(body.questions).toHaveLength(10);
+    expect(body.questions[0]).toMatchObject({ id: 'q0', barrierIndex: 0, isBackup: false });
+    expect(calls.filter((c) => c.key === 'GET /api/quizzes/z1/validate')).toHaveLength(2);
+  });
+
+  it('a failed save shows the error state', async () => {
+    const user = userEvent.setup();
+    show({ 'PUT /api/quizzes/z1': () => jsonError(500, 'internal') });
+    await user.type(await screen.findByTestId('q-0-p-prompt'), ' now');
+    await user.click(screen.getByTestId('editor-save'));
+    await waitFor(() => expect(status()).toHaveAttribute('data-state', 'error'));
+    expect(status()).toHaveTextContent('Lưu không được. Thử lại.');
+  });
+
+  it('lists validation errors and warnings with their barrier', async () => {
+    show({
+      'GET /api/quizzes/z1/validate': () => ({
+        errors: [{ code: 'too_few_barriers' }],
+        warnings: [{ code: 'no_backups', barrierIndex: 2 }],
+      }),
+    });
+    const panel = await screen.findByTestId('editor-issues');
+    const error = await within(panel).findByTestId('issue-too_few_barriers');
+    expect(error).toHaveTextContent('Thêm rào chắn cho đủ ít nhất 5.');
+    expect(error).toHaveAttribute('data-kind', 'error');
+    const warning = within(panel).getByTestId('issue-no_backups');
+    expect(warning).toHaveAttribute('data-kind', 'warning');
+    expect(within(warning).getByRole('link', { name: 'Rào chắn 3' })).toHaveAttribute('href', '#barrier-2');
+  });
+
+  it('reorders, adds and deletes barriers, switches a type and manages backups', async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByTestId('barrier-0-down'));
+    expect(screen.getByTestId('q-0-p-prompt')).toHaveValue('True or false (q1)');
+    expect(screen.getByTestId('q-1-p-prompt')).toHaveValue('Choose (q0)');
+    expect(screen.getByTestId('barrier-0-up')).toBeDisabled();
+    expect(screen.getByTestId('barrier-4-down')).toBeDisabled();
+
+    await user.click(screen.getByTestId('editor-add-barrier'));
+    expect(screen.getByTestId('q-5-p-type')).toHaveValue('mc');
+    expect(screen.getByTestId('q-5-p-opt-3')).toHaveValue('');
+    await user.click(screen.getByTestId('barrier-5-delete'));
+    await user.click(screen.getByTestId('confirm-ok'));
+    expect(screen.queryByTestId('barrier-5')).toBeNull();
+
+    await user.selectOptions(screen.getByTestId('q-2-p-type'), 'order');
+    expect(screen.getByTestId('q-2-p-order')).toHaveValue('');
+    expect(screen.queryByTestId('q-2-p-accepted')).toBeNull();
+
+    await user.click(screen.getByTestId('barrier-2-add-backup'));
+    expect(screen.getByTestId('q-2-b1-prompt')).toHaveValue('');
+    await user.click(screen.getByTestId('q-2-b1-delete'));
+    expect(screen.queryByTestId('q-2-b1-prompt')).toBeNull();
+    expect(status()).toHaveAttribute('data-state', 'dirty');
+  });
+
+  it('host shows the blocking issues of an invalid quiz, then opens the host screen once it is valid', async () => {
+    const user = userEvent.setup();
+    let attempts = 0;
+    show({
+      'POST /api/sessions': () =>
+        ++attempts === 1
+          ? jsonError(409, 'quiz_invalid', [{ code: 'mc_no_answer', barrierIndex: 0, questionId: 'q0' }])
+          : { sessionId: 's1', pin: '123456' },
+    });
+    await user.click(await screen.findByTestId('editor-host'));
+    const panel = screen.getByTestId('editor-issues');
+    expect(await within(panel).findByTestId('issue-mc_no_answer')).toHaveTextContent('Chọn đáp án đúng.');
+    expect(panel).toHaveTextContent('Bộ câu hỏi chưa đủ điều kiện để đua. Sửa các mục bên dưới.');
+
+    await user.click(screen.getByTestId('editor-host'));
+    expect(await screen.findByText('host s1')).toBeInTheDocument();
+  });
+});

@@ -7,18 +7,14 @@
 }
 
 /* Line the buttons up with the input, below the field label. */
-.quiz-new-submit,
-.quiz-new-import {
-  margin-top: 21px;
+.btn.quiz-new-submit,
+.btn.quiz-new-import {
+  height: 48px;
+  margin-top: calc(0.8125rem * 1.3 + var(--sp-1));
 }
 
-.quiz-new-submit {
-  height: 48px;
+.btn.quiz-new-submit {
   font-size: 1.25rem;
-}
-
-.quiz-new-import {
-  height: 48px;
 }
 
 .quiz-list-error {
@@ -41,7 +37,7 @@
 }
 
 .quiz-table th {
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3);
   border-bottom: 1px solid var(--line);
   color: var(--ink-2);
   text-align: left;
@@ -52,7 +48,7 @@
   position: relative;
   isolation: isolate;
   height: 48px;
-  padding: var(--sp-2) var(--sp-4);
+  padding: var(--sp-2) var(--sp-3);
 }
 
 /* Zebra: concrete-2 at 40% as its own layer, so the text keeps full contrast. */
@@ -75,7 +71,7 @@
 
 .quiz-title {
   max-width: 0;
-  width: 40%;
+  width: 100%;
   overflow: hidden;
   font-size: 1.0625rem;
   font-weight: 600;
@@ -93,5 +89,5 @@
 
 .quiz-actions {
   display: flex;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
 }
