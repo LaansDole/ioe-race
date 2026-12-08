@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Về Đích: live classroom car race (runbook demo)</title>
+<link rel="canonical" href="https://laansdole.github.io/ioe-race/">
+<style>
+  :root { --bg:#111116; --panel:#1b1b22; --line:#2b2b35; --text:#ececf1; --muted:#a3a3ad; --accent:#4285f4; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  header { padding:28px 36px 8px; }
+  h1 { margin:0 0 6px; font-size:28px; letter-spacing:-0.01em; }
+  .sub { color:var(--muted); }
+  .wrap { display:grid; grid-template-columns:minmax(0,1fr) 420px; gap:24px; padding:20px 36px 40px; }
+  video { width:100%; border-radius:10px; background:#000; border:1px solid var(--line); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; min-width:0; }
+  .panel h2 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
+  .steps { list-style:none; margin:0; padding:0; }
+  .steps li { padding:7px 10px; border-radius:7px; cursor:pointer; display:grid; grid-template-columns:44px 1fr; gap:6px; border-left:3px solid transparent; }
+  .steps li:hover { background:#24242d; }
+  .steps li.active { background:#22304a; border-left-color:var(--accent); }
+  .steps .t { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .steps .chapter { margin-top:10px; padding:6px 10px 2px; cursor:pointer; font-weight:700; color:#fff; display:block; }
+  .tag { white-space:nowrap; display:inline-block; font-size:11px; font-weight:700; padding:1px 7px; border-radius:99px; margin-left:4px; vertical-align:1px; background:#1f2f4a; color:#9cc0ff; }
+  .tag.good, .tag.low { background:#1f3a2a; color:#8fd6a5; } .tag.warn, .tag.adv { background:#4a1f1f; color:#ffa49b; } .tag.collab { background:#1f2f4a; color:#9cc0ff; }
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; margin-top:6px; font-size:14px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:0.06em; }
+  td.nw, th.nw { white-space:nowrap; }
+  .below { padding:0 36px 48px; display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:24px; }
+  code { white-space:nowrap; background:#24242d; padding:1px 5px; border-radius:4px; font-size:13px; }
+  pre { background:#0c0c10; border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow:auto; font-size:13px; max-width:100%; }
+  pre code { white-space:pre; background:none; padding:0; }
+  a { color:#8ab4ff; }
+  .note { color:var(--muted); font-size:13px; }
+  footer { padding:0 36px 36px; color:var(--muted); font-size:13px; }
+  @media (max-width: 1180px) { .wrap { grid-template-columns:1fr; } }
+  @media (max-width: 1400px) { .below { grid-template-columns:1fr; } }
+  @media (max-width: 600px) { header, .wrap, .below, footer { padding-left:16px; padding-right:16px; } h1 { font-size:24px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Về Đích: live classroom car race (runbook demo)</h1>
+  <div class="sub">One continuous recording of a real race, with all four screens side by side: the teacher console, the projector, and two student phones (An and Bình), plus eight bot classmates. The teacher imports a quiz from a spreadsheet, hosts it, and the class races question by question: a correct answer opens the gate, a wrong one costs 5 seconds and brings a backup question. Captions name the runbook step and quote the run&#x27;s own results. Idle stretches longer than 2.5 s are shortened; nothing else is cut or staged.</div>
+</header>
+
+<div class="wrap">
+  <div>
+    <video id="v" controls preload="metadata" src="ve-dich-runbook-demo.mp4"></video>
+    <p class="note">Recorded 2026-12-08 at commit 3f2696e, fresh Chrome profile, server on :3800 with its own database. The two phones were driven by a script reading the question on screen at a human pace; the classmates are the repo&#x27;s own bot clients. Click any step to jump there.</p>
+  </div>
+  <div class="panel">
+    <h2>Runbook steps in the video</h2>
+    <ul class="steps" id="steps">
+      <span class="chapter" data-t="0.0">Intro</span>
+      <span class="chapter" data-t="8.2">Teacher sets up</span>
+      <li data-t="8.2"><span class="t"></span><span>2.1 Teacher signs in</span></li>
+      <li data-t="14.5"><span class="t"></span><span>3.1 Import page</span></li>
+      <li data-t="16.0"><span class="t"></span><span>3.2 Paste 10 CSV rows</span></li>
+      <li data-t="19.0"><span class="t"></span><span>3.3 Editor: 5 barriers</span></li>
+      <span class="chapter" data-t="23.9">Lobby</span>
+      <li data-t="23.9"><span class="t"></span><span>4.1 Host: PIN 643157</span></li>
+      <li data-t="29.7"><span class="t"></span><span>4.2 Projector lobby</span></li>
+      <li data-t="31.9"><span class="t"></span><span>5.1 An joins (car 01)</span></li>
+      <li data-t="34.0"><span class="t"></span><span>5.2 Bình joins (car 02)</span></li>
+      <li data-t="36.3"><span class="t"></span><span>5.3 10 cars in the lobby</span></li>
+      <span class="chapter" data-t="39.1">The race</span>
+      <li data-t="39.1"><span class="t"></span><span>6.1 Start</span></li>
+      <li data-t="46.3"><span class="t"></span><span>Barrier 1: both correct</span></li>
+      <li data-t="49.8"><span class="t"></span><span>Bình wrong: backup + 5 s</span></li>
+      <li data-t="52.9"><span class="t"></span><span>Bình recovers</span></li>
+      <li data-t="59.0"><span class="t"></span><span>An finishes: 16.2 s</span></li>
+      <span class="chapter" data-t="64.5">Results</span>
+      <li data-t="64.5"><span class="t"></span><span>Podium</span></li>
+      <li data-t="68.4"><span class="t"></span><span>9.1 Results + CSV</span></li>
+    </ul>
+  </div>
+</div>
+
+<div class="below">
+  <div class="panel">
+    <h2>Race results (from the run&#x27;s downloaded CSV)</h2>
+<div class="table-wrap"><table>
+<tr><th class="nw">Rank</th><th>Player</th><th class="nw">Barriers</th><th class="nw">Penalties</th><th class="nw">Finish</th><th class="nw">Total</th></tr>
+<tr><td class="nw">1</td><td>Bot 08 <span class="note">car 10</span></td><td class="nw">5/5</td><td class="nw">0</td><td class="nw">6.4 s</td><td class="nw">6.4 s</td></tr>
+<tr><td class="nw">2</td><td><b>An</b> <span class="note">car 01, phone 1</span></td><td class="nw">5/5</td><td class="nw">0</td><td class="nw">16.2 s</td><td class="nw">16.2 s</td></tr>
+<tr><td class="nw">3</td><td>Bot 07 <span class="note">car 09</span></td><td class="nw">5/5</td><td class="nw">1</td><td class="nw">5.6 s</td><td class="nw">10.6 s</td></tr>
+<tr><td class="nw">7</td><td><b>Bình</b> <span class="note">car 02, phone 2: wrong at barrier 2, backup question</span></td><td class="nw">5/5</td><td class="nw">1</td><td class="nw">21.3 s</td><td class="nw">26.3 s</td></tr>
+</table></div>
+<p class="note">Ranking: most barriers passed, then fewest penalties, then fastest total time (finish + 5 s per penalty). That is why An, with no penalties, beats Bot 07's faster finish. Full 10-row table in the runbook.</p>
+  </div>
+  <div class="panel">
+    <h2>Run it yourself</h2>
+    <pre><code>git clone https://github.com/LaansDole/ioe-race &amp;&amp; cd ioe-race
+pnpm install
+pnpm start
+
+# optional: 8 bot classmates for a full lobby
+pnpm bots -- --url http://localhost:3000 --pin &lt;PIN&gt; --count 8 --quiz &lt;exported-quiz.json&gt;</code></pre>
+    <p>Open <code>http://localhost:3000/teacher</code> on the laptop, create the teacher account, import or build a quiz, and click Host. Students on the same Wi-Fi scan the QR code on the projector. Requirements: Node.js 22.12+ and pnpm 12.26.0. Full steps, the CSV used here, troubleshooting and coverage: <a href="https://github.com/LaansDole/ioe-race/blob/main/docs/demo/runbook/README.md">runbook</a> (repository access required).</p>
+  </div>
+</div>
+
+<footer>Source: <a href="https://github.com/LaansDole/ioe-race/tree/main/docs/demo/runbook">docs/demo/runbook</a> on branch main. Live page: <a href="https://laansdole.github.io/ioe-race/">https://laansdole.github.io/ioe-race/</a></footer>
+
+<script>
+  const v = document.getElementById('v');
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const items = [...document.querySelectorAll('#steps [data-t]')];
+  items.forEach(el => {
+    const t = parseFloat(el.dataset.t);
+    const slot = el.querySelector('.t'); if (slot) slot.textContent = fmt(t);
+    el.addEventListener('click', () => { v.currentTime = t; v.play(); });
+  });
+  const lis = items.filter(el => el.tagName === 'LI');
+  v.addEventListener('timeupdate', () => {
+    let cur = null;
+    for (const el of lis) if (parseFloat(el.dataset.t) <= v.currentTime + 0.2) cur = el;
+    lis.forEach(el => el.classList.toggle('active', el === cur));
+  });
+</script>
+</body>
+</html>
