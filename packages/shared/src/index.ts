@@ -8,3 +8,5 @@ export * from './publicQuestion';
 export * from './engine';
 export * from './ranking';
 export * from './results';
+export * from './nickname';
+export * from './validate';

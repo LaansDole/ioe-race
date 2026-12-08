@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { cleanNickname, validateNickname } from './nickname';
+
+describe('nickname', () => {
+  it('cleanNickname composes marks, drops control characters and collapses whitespace', () => {
+    expect(cleanNickname('  Ánh \t Tuyết\u0000 ')).toBe('Ánh Tuyết');
+    expect(cleanNickname('Vie\u0302\u0323t')).toBe('Việt');
+  });
+
+  it('accepts 1 to 16 characters counted as code points, and rejects empty or longer names', () => {
+    expect(validateNickname('A', [])).toEqual({ ok: true, nickname: 'A' });
+    expect(validateNickname('Nguyễn Thị Ánh Tu', []).ok).toBe(false); // 17
+    expect(validateNickname('Nguyễn Thị Ánh T', [])).toEqual({ ok: true, nickname: 'Nguyễn Thị Ánh T' }); // 16
+    expect(validateNickname('   ', [])).toEqual({ ok: false, error: 'bad_nickname' });
+  });
+
+  it('rejects a name already taken, ignoring case and surrounding space', () => {
+    expect(validateNickname(' minh ', ['Minh', 'Lan'])).toEqual({ ok: false, error: 'nickname_taken' });
+    expect(validateNickname('Minh2', ['Minh', 'Lan']).ok).toBe(true);
+  });
+
+  it('blocks profanity as whole words and inside English compounds, without blocking innocent names', () => {
+    expect(validateNickname('đm cả lớp', []).ok).toBe(false);
+    expect(validateNickname('VCL', []).ok).toBe(false);
+    expect(validateNickname('xXfuckerXx', []).ok).toBe(false);
+    expect(validateNickname('Long', []).ok).toBe(true);
+    expect(validateNickname('Các bạn', []).ok).toBe(true);
+    expect(validateNickname('Đức Lộc', []).ok).toBe(true);
+    expect(validateNickname('Essex', []).ok).toBe(true);
+  });
+});
