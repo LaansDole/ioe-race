@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -94,6 +94,15 @@ function rootScripts(): [string, string][] {
     .map((name) => [name, readFileSync(join(dir, name), 'utf8')]);
 }
 
+interface ScriptLib {
+  forwardsSignal(signal: string, platform?: string): boolean;
+}
+
+/** scripts/lib.mjs is plain JavaScript outside this package; load it by path. */
+function scriptLib(): Promise<ScriptLib> {
+  return import(pathToFileURL(join(ROOT, 'scripts', 'lib.mjs')).href) as Promise<ScriptLib>;
+}
+
 describe('root scripts', () => {
   // C1: on Windows a child started through a shell (or a .cmd shim such as pnpm) is cmd.exe; kill()
   // ends that wrapper and the real process keeps its port.
@@ -105,6 +114,16 @@ describe('root scripts', () => {
       expect(source, name).not.toMatch(/\bexec(?:Sync)?\(/);
       const commands = [...source.matchAll(/\bspawn(?:Sync)?\(\s*([^,)]+)/g)].map((m) => m[1].trim());
       expect(commands.filter((command) => command !== 'process.execPath'), name).toEqual([]);
+    }
+  });
+
+  it('C2: Ctrl+C is not passed on to the child on Windows, where the console already delivered it', async () => {
+    const { forwardsSignal } = await scriptLib();
+    expect(forwardsSignal('SIGINT', 'win32')).toBe(false);
+    expect(forwardsSignal('SIGTERM', 'win32')).toBe(true);
+    for (const platform of ['darwin', 'linux']) {
+      expect(forwardsSignal('SIGINT', platform), platform).toBe(true);
+      expect(forwardsSignal('SIGTERM', platform), platform).toBe(true);
     }
   });
 });

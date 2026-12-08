@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { forwardsSignal } from './lib.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const clientDir = join(root, 'packages', 'client');
@@ -15,11 +16,13 @@ if (!existsSync(viteBin)) {
   process.exit(1);
 }
 
-/** Runs `node <args>` in `cwd`, forwarding Ctrl+C; resolves with the exit code. */
+/** Runs `node <args>` in `cwd` and outlives Ctrl+C until the child has exited; resolves with its exit code. */
 function runNode(args, cwd, env = process.env) {
   return new Promise((done) => {
     const child = spawn(process.execPath, args, { cwd, env, stdio: 'inherit' });
-    const forward = (signal) => child.kill(signal);
+    const forward = (signal) => {
+      if (forwardsSignal(signal)) child.kill(signal);
+    };
     process.on('SIGINT', forward);
     process.on('SIGTERM', forward);
     child.on('exit', (code, signal) => {
