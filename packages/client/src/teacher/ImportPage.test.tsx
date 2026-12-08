@@ -89,4 +89,20 @@ describe('ImportPage', () => {
     expect(await screen.findByDisplayValue(JSON_TEXT)).toHaveAttribute('data-testid', 'import-text');
     expect(screen.getByTestId('import-format-json')).toHaveAttribute('aria-pressed', 'true');
   });
+
+  it('an unreadable file shows a message, and the picker resets so the same file can be picked again (B7)', async () => {
+    const user = userEvent.setup();
+    show({});
+    const bad = new File(['x'], 'quiz.csv', { type: 'text/csv' });
+    bad.text = () => Promise.reject(new Error('NotReadableError'));
+    const input = (await screen.findByTestId('import-file')) as HTMLInputElement;
+    await user.upload(input, bad);
+    expect(await screen.findByText('Không đọc được tệp này. Chọn tệp khác, hoặc dán nội dung vào ô bên dưới.')).toBeInTheDocument();
+    expect(input.value).toBe('');
+
+    await user.upload(input, new File(['type\tprompt'], 'quiz.csv', { type: 'text/csv' }));
+    expect(await screen.findByDisplayValue('type\tprompt')).toBeInTheDocument();
+    expect(screen.queryByText('Không đọc được tệp này. Chọn tệp khác, hoặc dán nội dung vào ô bên dưới.')).toBeNull();
+    expect(input.value).toBe('');
+  });
 });

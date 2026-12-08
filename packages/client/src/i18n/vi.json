@@ -132,6 +132,7 @@
     "no_backups": "Rào chắn này chưa có câu dự phòng. Trả lời sai sẽ nhận một câu khác chọn ngẫu nhiên."
   },
   "import": {
+    "fileUnreadable": "Không đọc được tệp này. Chọn tệp khác, hoặc dán nội dung vào ô bên dưới.",
     "title": "Nhập từ bảng tính",
     "intro": "Dán các dòng từ Excel hoặc Google Sheets, kèm dòng tiêu đề.",
     "format": "Định dạng",

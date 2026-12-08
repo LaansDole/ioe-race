@@ -24,10 +24,17 @@ export function ImportPage() {
   const [busy, setBusy] = useState(false);
 
   async function pickFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
-    setText(await file.text());
-    setFormat(file.name.toLowerCase().endsWith('.json') ? 'json' : 'csv');
+    setTextError(null);
+    try {
+      setText(await file.text());
+      setFormat(file.name.toLowerCase().endsWith('.json') ? 'json' : 'csv');
+    } catch {
+      setTextError(t('import.fileUnreadable'));
+    }
+    input.value = ''; // picking the same file again must fire change
   }
 
   async function submit(e: FormEvent) {

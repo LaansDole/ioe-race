@@ -132,6 +132,7 @@
     "no_backups": "This barrier has no backup question. A wrong answer draws another question at random."
   },
   "import": {
+    "fileUnreadable": "Could not read this file. Pick another file, or paste its contents below.",
     "title": "Import from a spreadsheet",
     "intro": "Paste rows from Excel or Google Sheets, including the header row.",
     "format": "Format",
