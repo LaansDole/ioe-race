@@ -52,6 +52,13 @@ export function QuestionScreen({ state, onAnswer }: QuestionScreenProps) {
               })}
         </p>
       )}
+      {/* The card remounts per question, so its own nodes never reach a live region;
+          this persistent one announces each new prompt to screen readers. */}
+      <p className="sr-only" aria-live="polite">
+        {promptParts(msg.question.prompt).map((part, i) => (
+          <span key={i}>{part.kind === 'blank' ? t('play.blank') : part.text}</span>
+        ))}
+      </p>
       <QuestionCard key={msg.question.id} state={state} onAnswer={onAnswer} />
     </section>
   );

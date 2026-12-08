@@ -201,6 +201,7 @@
     "submit": "Trả lời",
     "tf": { "trueKey": "Đ", "falseKey": "S", "true": "Đúng", "false": "Sai" },
     "fillLabel": "Câu trả lời",
+    "blank": "ô trống",
     "orderRail": "Câu của bạn",
     "orderHint": "Chạm vào từ để xếp câu. Chạm lại để bỏ ra.",
     "feedback": {

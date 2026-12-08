@@ -201,6 +201,7 @@
     "submit": "Answer",
     "tf": { "trueKey": "T", "falseKey": "F", "true": "True", "false": "False" },
     "fillLabel": "Your answer",
+    "blank": "blank",
     "orderRail": "Your sentence",
     "orderHint": "Tap the words to build the sentence. Tap again to take one out.",
     "feedback": {

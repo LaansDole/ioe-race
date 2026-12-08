@@ -40,19 +40,21 @@
   gap: 2px;
 }
 
-.hud-fact .t-label {
-  font-size: 0.6875rem;
-}
 
+/* Stamped beside the race clock, inside the ink bar (DESIGN.md choreography): it never
+   hangs below the bar into the mini-track. It covers the clock's tail for its 2 s life —
+   the cost is the fact of that moment. */
 .hud-bar .penalty-tag {
   position: absolute;
-  top: 100%;
+  top: 50%;
   right: 0;
+  z-index: 1;
   padding: 2px var(--sp-2);
   background: var(--penalty-red);
   border-radius: var(--r-plate);
   color: var(--paper);
   font-size: 1.125rem;
+  transform: translateY(-50%);
   animation: stamp var(--dur-state) var(--ease-out);
 }
 
@@ -439,6 +441,13 @@
 
 .chip[data-used='true'] span {
   visibility: hidden;
+}
+
+/* A chip on the rail is provisional: the dashed keyline is the system's
+   "hollow = take it back out" grammar, so rail chips read as removable
+   at a glance, distinct from solid tray chips. */
+.order-rail .chip {
+  border-style: dashed;
 }
 
 /* --- Join. Field Rule: yellow floods the page; one stripe cut at the one slant. --- */
