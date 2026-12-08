@@ -1,32 +1,69 @@
-// Runs the server (tsx watch, port 3000) and the client (Vite, port 5173) together.
+// Runs the server (tsx, port PORT or 3000, restarted on change) and the client (Vite, port 5173) together.
 // Plain Node so it works the same on macOS and Windows.
 import { spawn } from 'node:child_process';
+import { watch } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const isWindows = process.platform === 'win32';
+const serverDir = resolve('packages', 'server');
 let stopping = false;
+let restarting = false;
+// A server that dies on its first start (busy port, bad PORT) ends `pnpm dev`: Vite must not keep
+// proxying /api to whatever else owns the port. After an edit-triggered restart a crash only waits
+// for the next edit. This is why the server is not run under `tsx watch`, which never exits.
+let edited = false;
 
-function run(args, env = process.env) {
-  // pnpm is a .cmd shim on Windows, which Node only spawns through a shell. The arguments are constants.
-  const child = spawn('pnpm', args, { stdio: 'inherit', shell: isWindows, env });
-  child.on('exit', (code) => stop(code ?? 1));
+const serverEnv = {
+  ...process.env,
+  // Same database as `pnpm start` (C6): DB_PATH is resolved against the directory `pnpm dev` runs from,
+  // default <repo>/data/ioe-race.db, not packages/server/data.
+  DB_PATH: resolve(process.cwd(), process.env.DB_PATH ?? join('data', 'ioe-race.db')),
+};
+
+function startServer() {
+  // Node directly (no pnpm, no shell), so kill() reaches the server itself on every platform.
+  const child = spawn(process.execPath, ['--import', 'tsx', 'src/main.ts'], {
+    cwd: serverDir,
+    stdio: 'inherit',
+    env: serverEnv,
+  });
+  child.on('exit', (code) => {
+    if (stopping) return;
+    if (restarting) {
+      restarting = false;
+      server = startServer();
+    } else if (!edited) stop(code ?? 1);
+  });
   return child;
 }
 
-const children = [
-  // Same database as `pnpm start` (C6): DB_PATH is resolved against the directory `pnpm dev` runs from,
-  // default <repo>/data/ioe-race.db, not packages/server/data.
-  run(['--filter', '@ioe-race/server', 'dev'], {
-    ...process.env,
-    DB_PATH: resolve(process.cwd(), process.env.DB_PATH ?? join('data', 'ioe-race.db')),
+let server = startServer();
+
+// pnpm is a .cmd shim on Windows, which Node only spawns through a shell. The arguments are constants.
+const client = spawn('pnpm', ['--filter', '@ioe-race/client', 'dev'], { stdio: 'inherit', shell: isWindows });
+client.on('exit', (code) => stop(code ?? 1));
+
+let debounce;
+const watchers = [join(serverDir, 'src'), resolve('packages', 'shared', 'src')].map((dir) =>
+  watch(dir, { recursive: true }, () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      if (stopping) return;
+      edited = true;
+      if (server.exitCode === null && server.signalCode === null) {
+        restarting = true;
+        server.kill();
+      } else if (!restarting) server = startServer();
+    }, 100);
   }),
-  run(['--filter', '@ioe-race/client', 'dev']),
-];
+);
 
 function stop(code) {
   if (stopping) return;
   stopping = true;
-  for (const child of children) if (child.exitCode === null) child.kill();
+  clearTimeout(debounce);
+  for (const watcher of watchers) watcher.close();
+  for (const child of [server, client]) if (child.exitCode === null) child.kill();
   process.exitCode = code;
 }
 

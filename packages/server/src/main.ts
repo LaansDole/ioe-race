@@ -1,10 +1,16 @@
 import { networkInterfaces } from 'node:os';
 import { createApp } from './app';
 import { loadConfig } from './config';
+import { listen } from './listen';
 
 const config = loadConfig();
 const app = await createApp(config);
-await app.fastify.listen({ port: config.port, host: config.host });
+try {
+  await listen(app.fastify, config.port, config.host);
+} catch (err) {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+}
 
 const ips = Object.values(networkInterfaces())
   .flatMap((list) => list ?? [])
