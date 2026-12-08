@@ -78,10 +78,10 @@
   line-height: 1.2;
   font-variation-settings: 'wdth' 125;
   text-transform: uppercase;
-  animation: count-in var(--dur-count) var(--ease-out);
+  animation: screen-count-in var(--dur-count) var(--ease-out);
 }
 
-@keyframes count-in {
+@keyframes screen-count-in {
   from {
     opacity: 0;
     transform: scale(1.3);
@@ -110,7 +110,7 @@
   gap: calc(1 * var(--u));
 }
 
-.lobby-pin-plate {
+.screen .lobby-pin-plate {
   padding: 0 calc(3 * var(--u));
   background: var(--paper);
   border: var(--keyline);
@@ -119,7 +119,7 @@
   line-height: 1.15;
 }
 
-.lobby-url {
+.screen .lobby-url {
   font-size: calc(3.6 * var(--u));
 }
 
@@ -140,19 +140,21 @@
   font-size: calc(14 * var(--u));
 }
 
-.lobby-waiting {
+.screen .lobby-waiting {
   font-size: calc(3.6 * var(--u));
 }
 
+/* --cols steps with the player count, so plates stay readable with few cars and 50 still fit. */
 .lobby-cars {
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   align-content: start;
   gap: calc(1.6 * var(--u)) calc(1.2 * var(--u));
 }
 
 .lobby-car {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: calc(0.4 * var(--u));
   min-width: 0;
@@ -160,27 +162,21 @@
 }
 
 .lobby-car .car {
-  width: calc(12 * var(--u));
+  width: min(100%, calc(12 * var(--u)));
   height: calc(4.4 * var(--u));
 }
 
 .lobby-car .plate {
+  gap: calc(0.6 * var(--u));
+  max-width: 100%;
   height: calc(4 * var(--u));
-  font-size: calc(2.8 * var(--u));
+  padding-inline: calc(0.8 * var(--u));
 }
 
+/* 2.8u with four cars per row down to 2u with ten, so a short name still fits the cell. */
 .lobby-car .plate-number,
 .lobby-car .plate-name {
-  font-size: calc(2.8 * var(--u));
-}
-
-.lobby-cars[data-crowded='true'] {
-  gap: calc(0.8 * var(--u)) calc(1.2 * var(--u));
-}
-
-.lobby-cars[data-crowded='true'] .car {
-  width: calc(9 * var(--u));
-  height: calc(3.3 * var(--u));
+  font-size: calc((3.4 - 0.14 * var(--cols)) * var(--u));
 }
 
 @keyframes drive-in {
@@ -190,16 +186,18 @@
   }
 }
 
-/* --- Race: ink HUD band, the track on the left 76 %, the top 5 on the right 24 %. --- */
+/* --- Race: ink HUD band, the track on the left 76 %, the top 5 on the right 24 %.
+   Three absolutely placed regions: a stretched grid collapsed the track on pause in WebKit. --- */
 
 .race {
-  display: grid;
-  grid-template: calc(14 * var(--u)) minmax(0, 1fr) / 76fr 24fr;
+  position: relative;
   height: 100%;
 }
 
 .race-hud {
-  grid-column: 1 / -1;
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(14 * var(--u));
   display: flex;
   align-items: center;
   gap: calc(8 * var(--u));
@@ -213,7 +211,7 @@
   gap: calc(0.4 * var(--u));
 }
 
-.race-clock {
+.screen .race-clock {
   font-size: calc(9 * var(--u));
 }
 
@@ -227,8 +225,13 @@
 }
 
 .race-track-region {
-  position: relative;
+  /* A grid of its own: the track fills it without a percentage height. */
+  position: absolute;
+  inset: calc(14 * var(--u)) 24% 0 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   min-width: 0;
+  min-height: 0;
   padding: calc(2 * var(--u)) calc(3 * var(--u)) calc(8 * var(--u));
 }
 
@@ -259,8 +262,8 @@
 
 .track {
   display: grid;
-  grid-template-rows: calc(5 * var(--u)) minmax(0, 1fr) calc(4 * var(--u));
-  height: 100%;
+  grid-template: calc(5 * var(--u)) minmax(0, 1fr) calc(4 * var(--u)) / minmax(0, 1fr);
+  min-height: 0;
 }
 
 .track-numbers {
@@ -344,7 +347,7 @@
   max-height: 80%;
 }
 
-.track-car-number {
+.screen .track-car-number {
   flex: none;
   padding: 0 calc(0.6 * var(--u));
   background: var(--paper);
@@ -374,6 +377,8 @@
 /* --- Top 5: rows reorder by translating (FLIP, played by useFlip). --- */
 
 .top5 {
+  position: absolute;
+  inset: calc(14 * var(--u)) 0 0 76%;
   display: grid;
   align-content: start;
   gap: calc(2 * var(--u));
@@ -394,7 +399,7 @@
   transition: transform var(--dur-state) var(--ease-out);
 }
 
-.top5-rank {
+.screen .top5-rank {
   flex: none;
   width: calc(4 * var(--u));
   font-size: calc(5 * var(--u));
@@ -413,7 +418,7 @@
   padding-top: calc(5 * var(--u));
 }
 
-.podium-title {
+.screen .podium-title {
   font-size: calc(12 * var(--u));
   text-align: center;
   text-transform: uppercase;
@@ -431,7 +436,7 @@
   display: grid;
   justify-items: center;
   width: calc(56 * var(--u));
-  animation: rise var(--dur-gate) var(--ease-out) backwards;
+  animation: podium-rise var(--dur-gate) var(--ease-out) backwards;
 }
 
 .podium-step .car {
@@ -467,7 +472,7 @@
   animation-delay: 400ms;
 }
 
-.podium-rank {
+.screen .podium-rank {
   font-size: calc(9 * var(--u));
 }
 
@@ -481,7 +486,7 @@
   white-space: nowrap;
 }
 
-@keyframes rise {
+@keyframes podium-rise {
   from {
     transform: translateY(100%);
   }

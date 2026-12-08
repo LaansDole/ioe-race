@@ -4,6 +4,7 @@ import { PlayPage } from './play/PlayPage';
 import { ScreenPage } from './screen/ScreenPage';
 import { ImportPage } from './teacher/ImportPage';
 import { LoginPage } from './teacher/LoginPage';
+import { SessionPage } from './teacher/SessionPage';
 import { QuizEditorPage } from './teacher/QuizEditorPage';
 import { QuizListPage } from './teacher/QuizListPage';
 import { TeacherLayout } from './teacher/TeacherLayout';
@@ -26,6 +27,7 @@ export function AppRoutes() {
         <Route index element={<QuizListPage />} />
         <Route path="import" element={<ImportPage />} />
         <Route path="quiz/:id" element={<QuizEditorPage />} />
+        <Route path="session/:id" element={<SessionPage />} />
       </Route>
     </Routes>
   );

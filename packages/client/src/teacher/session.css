@@ -1,0 +1,207 @@
+/* Teacher session page: lobby, live control and results. Familiar console patterns; flat fills only. */
+
+.host {
+  display: grid;
+  gap: var(--sp-6);
+}
+
+.host-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+/* Every state has its word; the fill only backs it up. */
+.host-status {
+  flex: none;
+  padding: var(--sp-1) var(--sp-3);
+  background: var(--concrete);
+  border: var(--keyline);
+  border-radius: var(--r-full);
+}
+
+.host-status[data-status='running'] {
+  background: var(--go-green);
+  color: var(--paper);
+}
+
+.host-status[data-status='paused'] {
+  background: var(--livery-yellow);
+}
+
+.host-status[data-status='ended'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.host-lobby,
+.host-controls {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+}
+
+.host-lobby > .t-label,
+.host-controls > .t-label {
+  margin-top: var(--sp-3);
+  color: var(--ink-2);
+}
+
+.host-lobby > .btn,
+.host-controls > .btn {
+  margin-top: var(--sp-3);
+}
+
+.host-controls {
+  grid-template-columns: repeat(2, max-content) 1fr;
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: var(--sp-8);
+}
+
+.host-controls > .btn {
+  grid-row: 1 / -1;
+  justify-self: end;
+  margin-top: 0;
+}
+
+.host-controls > .btn + .btn {
+  justify-self: start;
+}
+
+.host-pin {
+  padding: 0 var(--sp-4);
+  background: var(--paper);
+  border: var(--keyline);
+  border-radius: var(--r-plate);
+  font-family: var(--font-display);
+  font-size: 4rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  font-variation-settings: 'wdth' 125;
+}
+
+.host-clock,
+.host-controls > p:not(.t-label),
+.host-lobby [data-testid='host-player-count'] {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: 'wdth' 125;
+}
+
+.host-urls {
+  display: grid;
+  gap: var(--sp-1);
+  color: var(--ink-2);
+}
+
+/* A link, because it navigates or downloads; it looks like the secondary button. */
+.host-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--paper);
+  border: var(--keyline);
+  border-radius: var(--r-control);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.host-link:hover {
+  background: var(--concrete);
+}
+
+.host-grid,
+.results table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--paper);
+}
+
+.host-grid th,
+.results th {
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: var(--keyline);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.host-grid td,
+.results td {
+  height: 52px;
+  padding: var(--sp-1) var(--sp-3);
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.host-grid td:last-child {
+  text-align: right;
+}
+
+.host-grid .btn {
+  height: 40px;
+}
+
+.host-grid tr[data-connected='false'] td {
+  color: var(--ink-3);
+}
+
+/* Barriers passed: one fill scaled by transform, never by width. */
+.host-ticks {
+  position: relative;
+  display: inline-block;
+  width: 120px;
+  height: 8px;
+  margin-right: var(--sp-2);
+  overflow: hidden;
+  background: var(--concrete-2);
+  vertical-align: middle;
+}
+
+.host-ticks::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(calc(var(--done) / var(--total)));
+  transform-origin: left;
+  transition: transform var(--dur-state) var(--ease-out);
+}
+
+.results {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.results td {
+  height: 48px;
+}
+
+.results th:first-child,
+.results td:first-child {
+  width: 4rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  text-align: right;
+}
+
+.results tbody tr:nth-child(-n + 3) td {
+  font-weight: 600;
+}
+
+.results-actions {
+  display: flex;
+  gap: var(--sp-3);
+}

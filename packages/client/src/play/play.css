@@ -9,6 +9,8 @@
 
 .question-screen {
   display: grid;
+  /* minmax(0, …): wide children (the gate bands, a long option) never widen the phone column. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 56px 44px auto 28px 20px minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
@@ -42,7 +44,7 @@
   font-size: 0.6875rem;
 }
 
-.penalty-tag {
+.hud-bar .penalty-tag {
   position: absolute;
   top: 100%;
   right: 0;
@@ -531,7 +533,7 @@
   color: var(--ink-2);
 }
 
-.count-digit {
+.phase .count-digit {
   font-size: 40vw;
   animation: count-in var(--dur-count) var(--ease-out);
 }

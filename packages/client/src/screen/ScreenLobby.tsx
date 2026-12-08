@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { carIdentity, type PublicPlayer, type SessionInfo } from '@ioe-race/shared';
 import { CarSvg } from '../ui/CarSvg';
@@ -5,10 +6,8 @@ import { FixedDigits } from '../ui/FixedDigits';
 import { Plate } from '../ui/Plate';
 import { QR_QUIET, qrPath } from './qr';
 
-/** Above this many parked cars the grid tightens so 50 still fit without scrolling. */
-const CROWDED = 30;
-
 export function ScreenLobby({ session, players }: { session: SessionInfo; players: PublicPlayer[] }) {
+  const count = players.length;
   const { t } = useTranslation();
   const joinUrl = session.joinUrls[0];
   const { size, d } = qrPath(joinUrl);
@@ -48,7 +47,11 @@ export function ScreenLobby({ session, players }: { session: SessionInfo; player
       {players.length === 0 ? (
         <p className="lobby-waiting t-title">{t('screen.waiting')}</p>
       ) : (
-        <div className="lobby-cars" data-crowded={String(players.length > CROWDED)}>
+        // Fewer parked cars per row with few players so plates stay readable; 50 cars still fit in five rows.
+        <div
+          className="lobby-cars"
+          style={{ '--cols': count <= 12 ? 4 : count <= 24 ? 6 : count <= 40 ? 8 : 10 } as CSSProperties}
+        >
           {players.map((p) => (
             <div key={p.id} className="lobby-car" data-testid={`screen-lobby-car-${carIdentity(p.carIndex).number}`}>
               <CarSvg carIndex={p.carIndex} view="side" hollow={!p.connected} />

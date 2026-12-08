@@ -36,7 +36,7 @@ export function QuestionScreen({ state, onAnswer }: QuestionScreenProps) {
       />
       <MiniTrack barrier={state.barrier} barrierCount={session.barrierCount} carIndex={player.carIndex} />
       <TimerBar
-        key={msg.question.id}
+        key={`timer-${msg.question.id}`}
         questionId={msg.question.id}
         remainingMs={questionRemainingMs(state, elapsed)}
         timerS={msg.question.timerS}

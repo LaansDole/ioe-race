@@ -243,5 +243,59 @@
     "sound": "Âm thanh",
     "connecting": "Đang kết nối...",
     "notFound": "Không tìm thấy cuộc đua này."
+  },
+  "host": {
+    "lobby": "Phòng chờ",
+    "pin": "Mã PIN",
+    "joinUrl": "Địa chỉ vào cuộc đua",
+    "otherUrls": "Địa chỉ khác",
+    "openScreen": "Mở màn chiếu",
+    "players": "Xe đã vào",
+    "noPlayers": "Chưa có ai vào.",
+    "start": "Bắt đầu",
+    "pause": "Tạm dừng",
+    "resume": "Tiếp tục",
+    "end": "Kết thúc",
+    "clock": "Giờ đua",
+    "finished": "Đã về đích",
+    "connecting": "Đang kết nối...",
+    "notFound": "Không tìm thấy cuộc đua này.",
+    "status": {
+      "lobby": "Phòng chờ",
+      "countdown": "Đếm ngược",
+      "running": "Đang đua",
+      "paused": "Tạm dừng",
+      "ended": "Đã kết thúc"
+    },
+    "columns": {
+      "player": "Người chơi",
+      "barriers": "Rào chắn",
+      "penalties": "Phạt giờ",
+      "state": "Trạng thái"
+    },
+    "state": {
+      "driving": "Đang chạy",
+      "finished": "Về đích",
+      "offline": "Mất kết nối"
+    },
+    "kick": "Mời ra",
+    "kickTitle": "Mời {{name}} ra khỏi cuộc đua?",
+    "kickBody": "Xe này rời đường đua và không có trong kết quả.",
+    "endTitle": "Kết thúc cuộc đua?",
+    "endBody": "Xe chưa về đích được xếp hạng theo số rào đã qua."
+  },
+  "results": {
+    "title": "Kết quả",
+    "rank": "Hạng",
+    "player": "Người chơi",
+    "barriers": "Rào chắn",
+    "penalties": "Phạt giờ",
+    "points": "Điểm",
+    "finish": "Về đích lúc",
+    "total": "Tổng thời gian",
+    "csv": "Tải CSV",
+    "back": "Về danh sách bộ câu hỏi",
+    "empty": "Không có người chơi.",
+    "loading": "Đang tải..."
   }
 }

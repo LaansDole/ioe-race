@@ -243,5 +243,59 @@
     "sound": "Sound",
     "connecting": "Connecting...",
     "notFound": "This race was not found."
+  },
+  "host": {
+    "lobby": "Lobby",
+    "pin": "PIN",
+    "joinUrl": "Join address",
+    "otherUrls": "Other addresses",
+    "openScreen": "Open projector screen",
+    "players": "Cars in",
+    "noPlayers": "Nobody has joined yet.",
+    "start": "Start race",
+    "pause": "Pause",
+    "resume": "Resume",
+    "end": "End race",
+    "clock": "Race time",
+    "finished": "Finished",
+    "connecting": "Connecting...",
+    "notFound": "This race was not found.",
+    "status": {
+      "lobby": "Lobby",
+      "countdown": "Countdown",
+      "running": "Racing",
+      "paused": "Paused",
+      "ended": "Ended"
+    },
+    "columns": {
+      "player": "Player",
+      "barriers": "Barriers",
+      "penalties": "Penalties",
+      "state": "State"
+    },
+    "state": {
+      "driving": "Driving",
+      "finished": "Finished",
+      "offline": "Offline"
+    },
+    "kick": "Remove",
+    "kickTitle": "Remove {{name}} from the race?",
+    "kickBody": "This car leaves the track and is left out of the results.",
+    "endTitle": "End the race?",
+    "endBody": "Cars that have not finished are ranked by barriers passed."
+  },
+  "results": {
+    "title": "Results",
+    "rank": "Rank",
+    "player": "Player",
+    "barriers": "Barriers",
+    "penalties": "Penalties",
+    "points": "Points",
+    "finish": "Finished at",
+    "total": "Total time",
+    "csv": "Download CSV",
+    "back": "Back to quizzes",
+    "empty": "No players.",
+    "loading": "Loading..."
   }
 }
