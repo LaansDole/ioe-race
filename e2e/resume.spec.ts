@@ -28,6 +28,10 @@ test('student who reloads mid-race resumes at the same barrier', async ({ page, 
 
   await phone.reload();
 
+  // A fresh page load asks first (a shared phone may hold the previous student): continue as Dũng.
+  await expect(phone.getByTestId('play-resume')).toContainText('Dũng');
+  await phone.getByTestId('play-resume-continue').click();
+
   await expect(phone.getByTestId('play-question')).toBeVisible();
   await expect(phone.getByTestId('play-minitrack')).toHaveAttribute('data-barrier', '2');
   await expect(phone.getByTestId('play-barrier-counter')).toHaveText(counter, { useInnerText: true });

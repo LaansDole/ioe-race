@@ -130,6 +130,28 @@ export function PausedOverlay() {
   );
 }
 
+/** A stored player on a fresh page load: on a shared phone it may be the previous student. */
+export function ResumePrompt({ nickname, onContinue, onNew }: { nickname: string; onContinue(): void; onNew(): void }) {
+  const { t } = useTranslation();
+  return (
+    <section className="join" data-testid="play-resume">
+      <div className="join-form">
+        <h1 className="t-headline">{t('play.resumeTitle')}</h1>
+        <div>
+          <p>{t('play.resumeBody')}</p>
+          <p className="t-title resume-name">{nickname}</p>
+        </div>
+        <Button variant="primary" data-testid="play-resume-continue" onClick={onContinue}>
+          {t('play.resumeContinue')}
+        </Button>
+        <Button data-testid="play-resume-new" onClick={onNew}>
+          {t('play.resumeNew')}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 export function OfflineBanner() {
   const { t } = useTranslation();
   return (

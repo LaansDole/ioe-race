@@ -50,7 +50,7 @@ describe('PlayPage', () => {
     expect(screen.getByTestId('play-waiting')).toBeInTheDocument();
     expect(screen.getByTestId('play-plate')).toHaveTextContent('07');
     expect(screen.getByTestId('play-plate')).toHaveTextContent('Minh');
-    expect(JSON.parse(localStorage.getItem('vedich.player')!)).toEqual({ pin: '123456', playerToken: 'tok' });
+    expect(JSON.parse(localStorage.getItem('vedich.player')!)).toEqual({ pin: '123456', playerToken: 'tok', nickname: 'Minh' });
   });
 
   it('accepts digits only in the PIN and shows the translated error for a refused join', async () => {
@@ -162,5 +162,39 @@ describe('PlayPage', () => {
   it('redirects / to the join screen', async () => {
     renderApp(<AppRoutes />, { route: '/' });
     expect(await screen.findByTestId('join-pin')).toBeInTheDocument();
+  });
+
+  it('a fresh page load with a stored player asks before resuming; continue resumes, and later reconnects do not ask (B19)', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem('vedich.player', JSON.stringify({ pin: '123456', playerToken: 'tok', nickname: 'Minh' }));
+    renderPlay();
+    const s = lastSocket();
+    s.serverConnect();
+    expect(s.sent('resume')).toHaveLength(0);
+    expect(screen.getByTestId('play-resume')).toHaveTextContent('Minh');
+    expect(screen.queryByTestId('join-pin')).toBeNull();
+    await user.click(screen.getByTestId('play-resume-continue'));
+    expect(s.sent('resume')[0].payload).toEqual({ playerToken: 'tok' });
+    await s.reply('resume', { ok: true, player: progress(6, { nickname: 'Minh' }), session: sessionInfo() });
+    expect(screen.getByTestId('play-waiting')).toBeInTheDocument();
+    s.serverDisconnect();
+    s.serverConnect();
+    expect(s.sent('resume')).toHaveLength(2);
+    expect(screen.queryByTestId('play-resume')).toBeNull();
+  });
+
+  it('"join as someone else" forgets the stored player and shows the join form (B19)', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem('vedich.player', JSON.stringify({ pin: '123456', playerToken: 'tok', nickname: 'Minh' }));
+    renderPlay();
+    const s = lastSocket();
+    s.serverConnect();
+    await user.click(screen.getByTestId('play-resume-new'));
+    expect(localStorage.getItem('vedich.player')).toBeNull();
+    expect(s.sent('resume')).toHaveLength(0);
+    expect(screen.getByTestId('join-pin')).toHaveValue('123456');
+    s.serverDisconnect();
+    s.serverConnect();
+    expect(s.sent('resume')).toHaveLength(0);
   });
 });

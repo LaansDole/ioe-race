@@ -159,4 +159,42 @@ describe('QuestionScreen', () => {
     await user.click(screen.getByTestId('play-submit'));
     expect(onAnswer).toHaveBeenCalledWith('o1', { type: 'order', words: ['I', 'to', 'school', 'go'] });
   });
+
+  it('cannot submit while offline or paused (B16)', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<QuestionScreen state={asked()} onAnswer={vi.fn()} />);
+    await user.click(screen.getByTestId('mc-option-1'));
+    expect(screen.getByTestId('play-submit')).toBeEnabled();
+    rerender(<QuestionScreen state={{ ...asked(), offline: true }} onAnswer={vi.fn()} />);
+    expect(screen.getByTestId('play-submit')).toBeDisabled();
+    rerender(<QuestionScreen state={{ ...asked(), paused: true }} onAnswer={vi.fn()} />);
+    expect(screen.getByTestId('play-submit')).toBeDisabled();
+    rerender(<QuestionScreen state={asked()} onAnswer={vi.fn()} />);
+    expect(screen.getByTestId('play-submit')).toBeEnabled();
+  });
+
+  it('says the answer was not sent when the ack fails, until the next try (B16)', async () => {
+    const user = userEvent.setup();
+    const settles: ((ok: boolean) => void)[] = [];
+    const onAnswer = vi.fn(() => new Promise<boolean>((resolve) => settles.push(resolve)));
+    render(<QuestionScreen state={asked()} onAnswer={onAnswer} />);
+    await user.click(screen.getByTestId('mc-option-1'));
+    expect(screen.queryByTestId('play-send-failed')).toBeNull();
+    await user.click(screen.getByTestId('play-submit'));
+    await act(async () => settles[0](false));
+    expect(screen.getByTestId('play-send-failed')).toHaveTextContent('Chưa gửi được. Bấm lại.');
+    expect(screen.getByTestId('play-send-failed')).toHaveAttribute('role', 'alert');
+    await user.click(screen.getByTestId('play-submit'));
+    expect(screen.queryByTestId('play-send-failed')).toBeNull();
+  });
+
+  it('moves focus to the prompt of each new question card (B17)', () => {
+    const q = mcQuestion('q1');
+    const { rerender } = render(<QuestionScreen state={asked(q)} onAnswer={vi.fn()} />);
+    expect(screen.getByTestId('play-prompt')).toHaveFocus();
+    expect(screen.getByTestId('play-prompt')).toHaveAttribute('tabindex', '-1');
+    (document.activeElement as HTMLElement).blur();
+    rerender(<QuestionScreen state={asked(mcQuestion('q2'))} onAnswer={vi.fn()} />);
+    expect(screen.getByTestId('play-prompt')).toHaveFocus();
+  });
 });

@@ -315,18 +315,36 @@
   overflow-wrap: anywhere;
 }
 
+/* Focused by script when a card mounts; it is text, not a control, so it takes no ring. */
+.question-card [data-testid='play-prompt']:focus {
+  outline: none;
+}
+
 .blank {
   display: inline-block;
   width: 3ch;
   border-bottom: 2px solid var(--ink);
 }
 
-.question-card .btn[data-testid='play-submit'] {
+.question-actions {
   position: sticky;
   bottom: 0;
+  display: grid;
   flex: none;
-  width: 100%;
+  gap: var(--sp-2);
   margin-top: auto;
+  background: var(--paper);
+}
+
+.question-card .btn[data-testid='play-submit'] {
+  width: 100%;
+}
+
+/* The answer did not reach the server: one line on the button it asks the student to press again. */
+.send-failed {
+  color: var(--penalty-red);
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 /* --- Answer options (multiple choice, true/false). --- */
@@ -507,6 +525,10 @@
 .join-form .btn {
   width: 100%;
   margin-top: var(--sp-2);
+}
+
+.resume-name {
+  overflow-wrap: anywhere;
 }
 
 .join-error {

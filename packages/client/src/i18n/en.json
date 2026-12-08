@@ -208,6 +208,11 @@
     "joining": "Joining..."
   },
   "play": {
+    "sendFailed": "Not sent. Tap again.",
+    "resumeTitle": "Continue the race?",
+    "resumeBody": "This phone is racing as:",
+    "resumeContinue": "Continue",
+    "resumeNew": "Join as someone else",
     "waiting": "You are in. Wait for the teacher to start.",
     "waitingHint": "Look at the projector to find your car.",
     "barrier": "Barrier",

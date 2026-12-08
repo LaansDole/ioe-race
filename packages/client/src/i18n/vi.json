@@ -208,6 +208,11 @@
     "joining": "Đang vào..."
   },
   "play": {
+    "sendFailed": "Chưa gửi được. Bấm lại.",
+    "resumeTitle": "Tiếp tục cuộc đua?",
+    "resumeBody": "Máy này đang đua với tên:",
+    "resumeContinue": "Tiếp tục đua",
+    "resumeNew": "Vào với tên khác",
     "waiting": "Đã vào. Chờ giáo viên bắt đầu.",
     "waitingHint": "Nhìn lên màn chiếu để tìm xe của bạn.",
     "barrier": "Rào",

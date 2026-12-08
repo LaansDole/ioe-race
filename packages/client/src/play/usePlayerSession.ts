@@ -1,5 +1,4 @@
-import { clockNow } from '../race/useClock';
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { EVENTS } from '@ioe-race/shared';
 import type {
   AnswerInput,
@@ -14,18 +13,23 @@ import type {
 } from '@ioe-race/shared';
 import { forgetsToken, initialPlayerState, playerReducer, type PlayerState } from '../race/playerStore';
 import { connectSocket, emitAck, type Socket } from '../race/socket';
+import { clockNow } from '../race/useClock';
 
 export const PLAYER_KEY = 'vedich.player';
 
 export interface StoredPlayer {
   pin: string;
   playerToken: string;
+  /** Shown in the "continue as" prompt. Absent in entries stored before that prompt existed. */
+  nickname?: string;
 }
 
 export function loadStoredPlayer(): StoredPlayer | null {
   try {
     const v = JSON.parse(localStorage.getItem(PLAYER_KEY) ?? 'null') as Partial<StoredPlayer> | null;
-    return v && typeof v.pin === 'string' && typeof v.playerToken === 'string' ? { pin: v.pin, playerToken: v.playerToken } : null;
+    return v && typeof v.pin === 'string' && typeof v.playerToken === 'string' 
+      ? { pin: v.pin, playerToken: v.playerToken, ...(typeof v.nickname === 'string' ? { nickname: v.nickname } : {}) }
+      : null;
   } catch {
     return null;
   }
@@ -40,11 +44,36 @@ export interface PlayerSession {
   join(pin: string, nickname: string): Promise<void>;
   answer(questionId: string, answer: AnswerInput): Promise<boolean>;
   reset(): void;
+  /** A stored player found on page load that the student has not confirmed yet (shared phones). */
+  pendingResume: StoredPlayer | null;
+  continueResume(): void;
+  joinAsNew(): void;
 }
 
 export function usePlayerSession(): PlayerSession {
   const [state, dispatch] = useReducer(playerReducer, initialPlayerState);
   const socketRef = useRef<Socket | null>(null);
+  // A fresh page load with a named stored player asks first: on a shared phone it may be someone else's.
+  // A reconnect within this page, or an entry without a name to show, resumes without asking.
+  const [pendingResume, setPendingResume] = useState(() => {
+    const stored = loadStoredPlayer();
+    return stored?.nickname ? stored : null;
+  });
+  const asking = useRef(pendingResume !== null);
+
+  const resume = useCallback((socket: Socket) => {
+    const stored = loadStoredPlayer();
+    if (!stored) return;
+    void emitAck<ResumeAck>(socket, EVENTS.resume, { playerToken: stored.playerToken }).then((ack) => {
+      if (ack.ok) {
+        dispatch({ type: 'resumed', ack, at: clockNow() });
+        return;
+      }
+      if (forgetsToken(ack.error)) forgetPlayer();
+      // A network timeout keeps the token; the next reconnect tries again.
+      if (ack.error !== 'network') dispatch({ type: 'resumeFailed', error: ack.error });
+    });
+  }, []);
 
   useEffect(() => {
     const socket = connectSocket({ role: 'player' });
@@ -52,17 +81,7 @@ export function usePlayerSession(): PlayerSession {
 
     socket.on('connect', () => {
       dispatch({ type: 'connection', online: true });
-      const stored = loadStoredPlayer();
-      if (!stored) return;
-      void emitAck<ResumeAck>(socket, EVENTS.resume, { playerToken: stored.playerToken }).then((ack) => {
-        if (ack.ok) {
-          dispatch({ type: 'resumed', ack, at: clockNow() });
-          return;
-        }
-        if (forgetsToken(ack.error)) forgetPlayer();
-        // A network timeout keeps the token; the next reconnect tries again.
-        if (ack.error !== 'network') dispatch({ type: 'resumeFailed', error: ack.error });
-      });
+      if (!asking.current) resume(socket);
     });
     socket.on('disconnect', () => dispatch({ type: 'connection', online: false }));
     socket.on(EVENTS.countdown, (msg: CountdownMsg) => dispatch({ type: 'countdown', msg, at: clockNow() }));
@@ -86,6 +105,19 @@ export function usePlayerSession(): PlayerSession {
       socket.disconnect();
       socketRef.current = null;
     };
+  }, [resume]);
+
+  const continueResume = useCallback(() => {
+    asking.current = false;
+    setPendingResume(null);
+    const socket = socketRef.current;
+    if (socket?.connected) resume(socket); // otherwise the connect handler resumes
+  }, [resume]);
+
+  const joinAsNew = useCallback(() => {
+    asking.current = false;
+    forgetPlayer();
+    setPendingResume(null);
   }, []);
 
   const join = useCallback(async (pin: string, nickname: string) => {
@@ -96,7 +128,7 @@ export function usePlayerSession(): PlayerSession {
       dispatch({ type: 'joinFailed', error: ack.error });
       return;
     }
-    localStorage.setItem(PLAYER_KEY, JSON.stringify({ pin, playerToken: ack.playerToken } satisfies StoredPlayer));
+    localStorage.setItem(PLAYER_KEY, JSON.stringify({ pin, playerToken: ack.playerToken, nickname: ack.player.nickname } satisfies StoredPlayer));
     dispatch({ type: 'joined', ack, at: clockNow() });
   }, []);
 
@@ -108,5 +140,5 @@ export function usePlayerSession(): PlayerSession {
 
   const reset = useCallback(() => dispatch({ type: 'reset' }), []);
 
-  return { state, join, answer, reset };
+  return { state, join, answer, reset, pendingResume, continueResume, joinAsNew };
 }

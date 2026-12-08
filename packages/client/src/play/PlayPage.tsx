@@ -9,6 +9,7 @@ import {
   KickedScreen,
   OfflineBanner,
   PausedOverlay,
+  ResumePrompt,
   WaitingScreen,
 } from './PhaseScreens';
 import { QuestionScreen } from './QuestionScreen';
@@ -17,7 +18,7 @@ import './play.css';
 
 export function PlayPage() {
   const [params] = useSearchParams();
-  const { state, join, answer, reset } = usePlayerSession();
+  const { state, join, answer, reset, pendingResume, continueResume, joinAsNew } = usePlayerSession();
   const [initialPin] = useState(() => (params.get('pin') ?? loadStoredPlayer()?.pin ?? '').replace(/\D/g, '').slice(0, 6));
   const { phase, player, session } = state;
   const live = phase !== 'join' && phase !== 'kicked' && phase !== 'final';
@@ -26,7 +27,12 @@ export function PlayPage() {
     <main className="play" data-phase={phase}>
       <CarSymbols />
       {state.offline && live && <OfflineBanner />}
-      {phase === 'join' && <JoinPage initialPin={initialPin} error={state.error} onJoin={join} />}
+      {phase === 'join' &&
+        (pendingResume ? (
+          <ResumePrompt nickname={pendingResume.nickname ?? ''} onContinue={continueResume} onNew={joinAsNew} />
+        ) : (
+          <JoinPage initialPin={initialPin} error={state.error} onJoin={join} />
+        ))}
       {phase === 'waiting' && player && session && <WaitingScreen player={player} quizTitle={session.quizTitle} />}
       {phase === 'countdown' && state.countdown && <CountdownScreen ms={state.countdown.ms} at={state.countdown.at} />}
       {phase === 'question' && <QuestionScreen state={state} onAnswer={answer} />}

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AnswerInput } from '@ioe-race/shared';
 import { feedbackVisible, gateOpen, questionRemainingMs, type PlayerState } from '../race/playerStore';
@@ -74,29 +74,47 @@ function QuestionCard({ state, onAnswer }: QuestionScreenProps) {
   const q = state.question!.question;
   const [draft, setDraft] = useState<AnswerInput | null>(null);
   const [pending, setPending] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
+  // The server would refuse (paused) or never hear (offline): the banner or overlay says why.
+  const blocked = state.offline || state.paused;
+  // The card remounts per question and the old focus target is gone with it: start each question at its prompt.
+  const promptRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => promptRef.current?.focus({ preventScroll: true }), []);
   const Answer = ANSWERS[q.type];
   // A card entering after a wrong answer or timeout slides in from the right; after a correct one it rises.
   const enter = state.feedback && !state.feedback.correct ? 'backup' : 'next';
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!draft || pending) return;
+    if (!draft || pending || blocked) return;
     setPending(true);
+    setSendFailed(false);
     // On success the server's next `question` remounts this card, so pending is only reset on refusal.
-    if (!(await onAnswer(q.id, draft))) setPending(false);
+    if (!(await onAnswer(q.id, draft))) {
+      setPending(false);
+      setSendFailed(true);
+    }
   }
 
   return (
     <form className="question-card" data-testid="play-question" data-question-id={q.id} data-type={q.type} data-enter={enter} onSubmit={submit}>
-      <p className="t-title" data-testid="play-prompt">
+      <p className="t-title" data-testid="play-prompt" tabIndex={-1} ref={promptRef}>
         {promptParts(q.prompt).map((part, i) =>
           part.kind === 'blank' ? <span key={i} className="blank" aria-hidden="true" /> : <span key={i}>{part.text}</span>,
         )}
       </p>
       <Answer question={q} value={draft} onChange={setDraft} disabled={pending} />
-      <Button type="submit" variant="primary" data-testid="play-submit" disabled={!draft || pending}>
-        {t('play.submit')}
-      </Button>
+      {/* One pinned block: the notice must stay in view with the button it refers to. */}
+      <div className="question-actions">
+        {sendFailed && (
+          <p className="send-failed" data-testid="play-send-failed" role="alert">
+            {t('play.sendFailed')}
+          </p>
+        )}
+        <Button type="submit" variant="primary" data-testid="play-submit" disabled={!draft || pending || blocked}>
+          {t('play.submit')}
+        </Button>
+      </div>
     </form>
   );
 }
