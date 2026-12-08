@@ -61,4 +61,19 @@ describe('serving the built client', () => {
       await bare.close();
     }
   });
+  it('A13: a missing asset or file is a 404, never the app shell; HEAD works for client routes', async () => {
+    for (const path of ['/assets/missing.js', '/assets/', '/favicon.ico', '/play/old-chunk.js?v=2', '/robots.txt']) {
+      const res = await fetch(t.url + path);
+      expect(res.status, path).toBe(404);
+      expect(await res.json(), path).toEqual({ error: 'not_found' });
+    }
+    for (const path of ['/play', '/teacher/quiz/abc', '/']) {
+      const head = await fetch(t.url + path, { method: 'HEAD' });
+      expect(head.status, path).toBe(200);
+      expect(head.headers.get('content-type'), path).toMatch(/^text\/html/);
+      expect(await head.text(), path).toBe('');
+    }
+    expect((await fetch(`${t.url}/assets/missing.js`, { method: 'HEAD' })).status).toBe(404);
+    expect((await fetch(`${t.url}/api/unknown`, { method: 'HEAD' })).status).toBe(404);
+  });
 });
