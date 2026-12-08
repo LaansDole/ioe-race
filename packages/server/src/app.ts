@@ -12,6 +12,7 @@ import { createTeacherRepo, type TeacherRepo } from './db/teacherRepo';
 import { SessionManager } from './race/manager';
 import { registerSessionRoutes } from './race/routes';
 import { attachSockets } from './race/sockets';
+import { registerClient } from './static';
 
 export interface AppDeps {
   config: AppConfig;
@@ -74,7 +75,7 @@ export async function createApp(config: AppConfig): Promise<App> {
     console.error(error);
     return reply.code(500).send({ error: 'internal' });
   });
-  fastify.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found' }));
+  await registerClient(fastify, config.clientDir);
 
   registerAuthRoutes(fastify, deps);
   registerQuizRoutes(fastify, deps);

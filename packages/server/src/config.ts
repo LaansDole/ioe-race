@@ -1,5 +1,9 @@
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** packages/client/dist, resolved from this file so the working directory does not matter. */
+const BUILT_CLIENT_DIR = fileURLToPath(new URL('../../client/dist/', import.meta.url));
 
 export interface AppConfig {
   port: number;
@@ -13,6 +17,8 @@ export interface AppConfig {
   /** Wall clock; injected so tests can control it. */
   now: () => number;
   rng: () => number;
+  /** Directory of the built SPA, or null when the client has not been built. */
+  clientDir: string | null;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -28,5 +34,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     tickMs: 100,
     now: Date.now,
     rng: Math.random,
+    clientDir: existsSync(join(BUILT_CLIENT_DIR, 'index.html')) ? BUILT_CLIENT_DIR : null,
   };
 }

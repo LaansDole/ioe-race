@@ -21,6 +21,7 @@ export async function createTestApp(overrides: Partial<AppConfig> = {}): Promise
     port: 0,
     countdownMs: 30,
     tickMs: 20,
+    clientDir: null,
     ...overrides,
   };
   const app = await createApp(config);

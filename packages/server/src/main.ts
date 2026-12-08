@@ -4,6 +4,9 @@ import { loadConfig } from './config';
 import { listen } from './listen';
 
 const config = loadConfig();
+if (config.clientDir === null) {
+  console.warn('Chưa có bản build giao diện (packages/client/dist). Chạy "pnpm start" hoặc "pnpm build".');
+}
 const app = await createApp(config);
 try {
   await listen(app.fastify, config.port, config.host);
