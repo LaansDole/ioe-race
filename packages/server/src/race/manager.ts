@@ -278,8 +278,9 @@ export class SessionManager {
     }
     if (s.status !== 'running') return fail('not_running');
     const r = submitAnswer(s.race, playerId, p.questionId, parsed.data, s.clock.elapsed(), this.deps.config.rng);
-    if (!r.ok) return r;
-    this.handle(s, r.events);
+    // 'expired' carries the timeout the engine applied instead of grading.
+    if (r.events) this.handle(s, r.events);
+    if (!r.ok) return fail(r.error);
     return { ok: true };
   }
 

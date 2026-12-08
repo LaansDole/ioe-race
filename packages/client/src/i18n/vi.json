@@ -179,6 +179,7 @@
     "not_running": "Cuộc đua đang không chạy.",
     "stale_question": "Câu hỏi đã đổi. Trả lời câu mới.",
     "rate_limited": "Chậm lại một chút rồi trả lời.",
+    "expired": "Hết giờ cho câu này. Trả lời câu mới.",
     "finished": "Bạn đã về đích.",
     "bad_payload": "Câu trả lời không hợp lệ. Thử lại.",
     "not_in_lobby": "Cuộc đua đã bắt đầu.",

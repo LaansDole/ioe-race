@@ -179,6 +179,7 @@
     "not_running": "The race is not running.",
     "stale_question": "The question changed. Answer the new one.",
     "rate_limited": "Slow down a little, then answer.",
+    "expired": "Time ran out for that question. Answer the new one.",
     "finished": "You have finished.",
     "bad_payload": "That answer was not valid. Try again.",
     "not_in_lobby": "The race has already started.",

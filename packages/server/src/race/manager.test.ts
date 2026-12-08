@@ -181,3 +181,14 @@ it('kicking during the race also sends the lobby list, and kicking the last unfi
   expect(h.manager.get(sessionId)!.status).toBe('ended');
   expect(h.to(rooms.watch(sessionId), 'raceEnd')[0].results.map((r: ResultRow) => r.nickname)).toEqual(['An']);
 });
+
+it('A17: an answer after the question deadline is the timeout itself, not graded until the next tick', async () => {
+  const { h, sessionId, ids } = await running();
+  const before = currentQuestion(h.manager.get(sessionId)!.race, ids[0])!;
+  h.advance(before.question.timerS * 1000); // exactly at the deadline; no tick has run
+  expect(h.answerCurrent(sessionId, ids[0], true)).toEqual({ ok: false, error: 'expired' });
+  expect(h.repo.listAttempts(sessionId)).toMatchObject([{ playerId: ids[0], correct: false, timedOut: true, answer: null }]);
+  expect(h.to(rooms.player(ids[0]), 'result').at(-1)).toMatchObject({ correct: false, timedOut: true, barrier: 0 });
+  expect(h.to(rooms.player(ids[0]), 'question')).toHaveLength(2);
+  expect(h.manager.get(sessionId)!.race.players[ids[0]]).toMatchObject({ barrier: 0, penalties: 1 });
+});
