@@ -13,6 +13,7 @@ function fakeAudio() {
   const gains: number[] = [];
   const ctx = {
     currentTime: 0,
+    state: 'running' as AudioContextState,
     destination: {},
     resume: vi.fn(async () => undefined),
     createOscillator() {
@@ -79,6 +80,19 @@ describe('createSound', () => {
     sound.setEnabled(false);
     expect(storage.getItem('vedich.sound')).toBe('off');
     expect(createSound({ storage, createContext: audio.createContext }).enabled).toBe(false);
+  });
+
+  it('resumes a suspended context when a cue plays: after a reload sound is on but no toggle was clicked (B11)', () => {
+    const audio = fakeAudio();
+    const storage = memoryStorage();
+    storage.setItem('vedich.sound', 'on');
+    const sound = createSound({ storage, createContext: audio.createContext });
+    (audio.ctx as { state: AudioContextState }).state = 'suspended';
+    sound.play('count');
+    expect(audio.ctx.resume).toHaveBeenCalledTimes(1);
+    (audio.ctx as { state: AudioContextState }).state = 'running';
+    sound.play('count');
+    expect(audio.ctx.resume).toHaveBeenCalledTimes(1);
   });
 
   it('plays each cue as in the DESIGN.md sound table with peak gain at most 0.2', () => {

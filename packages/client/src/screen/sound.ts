@@ -55,6 +55,9 @@ export function createSound(deps: SoundDeps = browserDeps()): Sound {
       if (!enabled) return;
       ctx ??= deps.createContext();
       if (!ctx) return;
+      // After a reload sound is still 'on' but nobody clicked the toggle: the context starts suspended.
+      // Browsers grant resume() once the page has had any gesture.
+      if (ctx.state === 'suspended') void ctx.resume();
       const { wave, hz, ms, gapMs } = CUES[cue];
       let t = ctx.currentTime;
       for (const frequency of hz) {
