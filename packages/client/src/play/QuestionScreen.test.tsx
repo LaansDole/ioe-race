@@ -60,6 +60,28 @@ describe('QuestionScreen', () => {
     expect(screen.getByTestId('play-submit')).toBeEnabled();
   });
 
+  it('a same-id re-issue after a wrong answer remounts the card: the latch clears and the draft resets', async () => {
+    const user = userEvent.setup();
+    const onAnswer = vi.fn().mockResolvedValue(true);
+    const q = mcQuestion('q1');
+    const { rerender } = render(<QuestionScreen state={asked(q)} onAnswer={onAnswer} />);
+    await user.click(screen.getByTestId('mc-option-1'));
+    await user.click(screen.getByTestId('play-submit'));
+    expect(onAnswer).toHaveBeenCalledWith('q1', { type: 'mc', optionId: 'ob' });
+    // No backups: the server re-issues the SAME id with a fresh deadline.
+    const reissued = asked(
+      q,
+      result({}),
+      { type: 'question', msg: questionMsg(q, { raceElapsedMs: 2_000 }), at: Date.now() },
+    );
+    rerender(<QuestionScreen state={reissued} onAnswer={onAnswer} />);
+    expect(screen.getByTestId('mc-option-1')).toHaveAttribute('aria-pressed', 'false');
+    await user.click(screen.getByTestId('mc-option-1'));
+    expect(screen.getByTestId('play-submit')).toBeEnabled();
+    await user.click(screen.getByTestId('play-submit'));
+    expect(onAnswer).toHaveBeenCalledTimes(2);
+  });
+
   it('names the penalty and the backup question after a wrong answer, for 2 s', () => {
     vi.useFakeTimers();
     const { rerender } = render(<QuestionScreen state={asked(mcQuestion(), result({}))} onAnswer={vi.fn()} />);

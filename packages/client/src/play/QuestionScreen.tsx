@@ -36,7 +36,7 @@ export function QuestionScreen({ state, onAnswer }: QuestionScreenProps) {
       />
       <MiniTrack barrier={state.barrier} barrierCount={session.barrierCount} carIndex={player.carIndex} />
       <TimerBar
-        key={`timer-${msg.question.id}`}
+        key={`timer-${msg.question.id}:${state.deadlineMs}`}
         questionId={msg.question.id}
         remainingMs={questionRemainingMs(state, elapsed)}
         timerS={msg.question.timerS}
@@ -59,7 +59,11 @@ export function QuestionScreen({ state, onAnswer }: QuestionScreenProps) {
           <span key={i}>{part.kind === 'blank' ? t('play.blank') : part.text}</span>
         ))}
       </p>
-      <QuestionCard key={msg.question.id} state={state} onAnswer={onAnswer} />
+      {/* Keyed per delivery (id + deadline): the server legitimately re-issues the same
+          question id when a barrier has no backups, and the card must remount to reset
+          the pending latch and the draft. A reconnect re-send keeps the deadline, so an
+          in-progress draft survives it. */}
+      <QuestionCard key={`${msg.question.id}:${state.deadlineMs}`} state={state} onAnswer={onAnswer} />
     </section>
   );
 }
