@@ -1,6 +1,7 @@
 import fastifyCookie from '@fastify/cookie';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import { registerAuthRoutes } from './auth/routes';
+import { registerQuizRoutes } from './quiz/routes';
 import { createAuthSessions, type AuthSessions } from './auth/sessions';
 import type { AppConfig } from './config';
 import { openDb, type Db } from './db/open';
@@ -44,6 +45,7 @@ export async function createApp(config: AppConfig): Promise<App> {
   fastify.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found' }));
 
   registerAuthRoutes(fastify, deps);
+  registerQuizRoutes(fastify, deps);
 
   return {
     fastify,
