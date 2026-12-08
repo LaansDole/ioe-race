@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { carIdentity, type PlayerProgress, type SessionInfo } from '@ioe-race/shared';
 import { CarSvg } from '../ui/CarSvg';
@@ -6,7 +6,7 @@ import { Chequer, GateBands } from '../ui/Chequer';
 import { FixedDigits } from '../ui/FixedDigits';
 import { formatClock } from '../ui/format';
 import { Plate } from '../ui/Plate';
-import { carX, density as trackDensity, trackLayout } from './trackLayout';
+import { carX, trackLayout, type TrackLayout } from './trackLayout';
 import { useFlip } from './useFlip';
 
 export function RaceView({
@@ -25,6 +25,10 @@ export function RaceView({
   paused: boolean;
 }) {
   const { t } = useTranslation();
+  // Lanes stay put while this view is open: each layout builds on the last one (kick = gap).
+  const lastLayout = useRef<TrackLayout | undefined>(undefined);
+  const layout = trackLayout(players, session.barrierCount, lastLayout.current);
+  lastLayout.current = layout;
   return (
     <section className="race" data-testid="screen-race">
       <header className="race-hud">
@@ -47,8 +51,8 @@ export function RaceView({
       </header>
       {/* data-density lets CSS give furniture rows back to the lanes at 25-40 cars
           (Density Step Rule): the surface is the scarce resource there. */}
-      <div className="race-track-region" data-density={trackDensity(players.length)}>
-        <RaceTrack players={players} barrierCount={session.barrierCount} />
+      <div className="race-track-region" data-density={layout.density}>
+        <RaceTrack players={players} barrierCount={session.barrierCount} layout={layout} />
         {paused && (
           <div className="race-paused" data-testid="screen-paused">
             <p className="t-headline">{t('screen.paused')}</p>
@@ -60,9 +64,16 @@ export function RaceView({
   );
 }
 
-export function RaceTrack({ players, barrierCount }: { players: PlayerProgress[]; barrierCount: number }) {
+function RaceTrack({
+  players,
+  barrierCount,
+  layout,
+}: {
+  players: PlayerProgress[];
+  barrierCount: number;
+  layout: TrackLayout;
+}) {
   const { t } = useTranslation();
-  const layout = trackLayout(players, barrierCount);
   const gates = Array.from({ length: barrierCount }, (_, i) => i + 1);
   const at = (k: number): CSSProperties => ({ left: `calc(${k} / ${barrierCount + 1} * 100%)` });
   return (

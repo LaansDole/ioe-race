@@ -36,23 +36,27 @@ export function carX(barrier: number, barrierCount: number): number {
   return Math.min(Math.max(0, Math.trunc(barrier)), barrierCount);
 }
 
-/** Lane per player in join order, packed with no gaps. */
-export function assignLanes(players: readonly { id: string; carIndex: number }[]): Record<string, number> {
-  return Object.fromEntries([...players].sort((a, b) => a.carIndex - b.carIndex).map((p, lane) => [p.id, lane]));
-}
-
 export interface TrackLayout {
   lanes: number;
   density: Density;
   gateLabels: number[];
   laneOf: Record<string, number>;
+  /** Lanes handed out since the race view opened, kicked cars included. */
+  slots: number;
 }
 
-export function trackLayout(players: readonly { id: string; carIndex: number }[], barrierCount: number): TrackLayout {
-  return {
-    lanes: laneCount(players.length),
-    density: density(players.length),
-    gateLabels: gateLabels(barrierCount),
-    laneOf: assignLanes(players),
-  };
+/**
+ * Lanes in join order. Pass the previous layout to keep the race steady: a car keeps its lane for as
+ * long as the view is open, so a kick leaves a gap instead of moving and resizing every other car.
+ */
+export function trackLayout(
+  players: readonly { id: string; carIndex: number }[],
+  barrierCount: number,
+  prev?: TrackLayout,
+): TrackLayout {
+  let slots = prev?.slots ?? 0;
+  const laneOf = Object.fromEntries(
+    [...players].sort((a, b) => a.carIndex - b.carIndex).map((p) => [p.id, prev?.laneOf[p.id] ?? slots++]),
+  );
+  return { lanes: laneCount(slots), density: density(slots), gateLabels: gateLabels(barrierCount), laneOf, slots };
 }

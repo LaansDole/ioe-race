@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assignLanes, carX, density, gateLabels, laneCount, trackLayout } from './trackLayout';
+import { carX, density, gateLabels, laneCount, trackLayout } from './trackLayout';
 
 describe('trackLayout', () => {
   it('steps density at 12 and 24 players', () => {
@@ -24,8 +24,24 @@ describe('trackLayout', () => {
     expect(xs.every(Number.isInteger)).toBe(true);
   });
 
-  it('assigns lanes in join order with no gaps after a kick', () => {
-    expect(assignLanes([{ id: 'c', carIndex: 5 }, { id: 'a', carIndex: 0 }, { id: 'b', carIndex: 2 }])).toEqual({ a: 0, b: 1, c: 2 });
+  it('assigns lanes in join order when the race view first sees the players', () => {
+    const layout = trackLayout([{ id: 'c', carIndex: 5 }, { id: 'a', carIndex: 0 }, { id: 'b', carIndex: 2 }], 10);
+    expect(layout.laneOf).toEqual({ a: 0, b: 1, c: 2 });
+  });
+
+  it('a kick mid-race leaves a gap: every other car keeps its lane, lane height and density (B14)', () => {
+    const players = Array.from({ length: 13 }, (_, i) => ({ id: `p${i + 1}`, carIndex: i }));
+    const start = trackLayout(players, 10);
+    const afterKick = trackLayout(players.filter((p) => p.id !== 'p2'), 10, start);
+    expect(afterKick.laneOf.p1).toBe(0);
+    expect(afterKick.laneOf.p3).toBe(2);
+    expect(afterKick.laneOf.p13).toBe(12);
+    expect(afterKick.laneOf.p2).toBeUndefined();
+    expect([afterKick.lanes, afterKick.density]).toEqual([13, 'plate']);
+    // A player the view has not seen yet takes the next lane after the ones ever used.
+    const late = trackLayout([...players.filter((p) => p.id !== 'p2'), { id: 'p99', carIndex: 40 }], 10, afterKick);
+    expect(late.laneOf.p99).toBe(13);
+    expect(late.lanes).toBe(14);
   });
 
   it('combines lanes, density and gate labels for a session', () => {
