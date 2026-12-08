@@ -20,5 +20,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     unstubGlobals: true,
+    // Without this vitest stubs every .css import to '', including the ?raw imports tokens.test.ts reads.
+    css: true,
   },
 });
