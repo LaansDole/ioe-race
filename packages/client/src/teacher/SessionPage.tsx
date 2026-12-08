@@ -1,7 +1,8 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { EVENTS, carIdentity, type PlayerProgress } from '@ioe-race/shared';
+import { UNAUTHENTICATED_EVENT } from '../api/client';
 import { errorText } from '../i18n';
 import { raceRemainingMs, useClock } from '../race/useClock';
 import { useWatchSession } from '../race/useWatchSession';
@@ -25,10 +26,19 @@ export function SessionPage() {
   const [confirm, setConfirm] = useState<Confirm>(null);
   const session = state.session;
 
+  // The server forgot this teacher (expired or logged out elsewhere): same path as a REST 401,
+  // RequireAuth redirects to the login page and remembers this URL.
+  const expired = () => window.dispatchEvent(new Event(UNAUTHENTICATED_EVENT));
+  useEffect(() => {
+    if (error === 'unauthenticated') expired();
+  }, [error]);
+
   async function run(event: string, payload: object = {}) {
     setActionError(null);
     const ack = await emit(event, payload);
-    if (!ack.ok) setActionError(ack.error);
+    if (ack.ok) return;
+    if (ack.error === 'unauthenticated') expired();
+    else setActionError(ack.error);
   }
 
   function confirmed() {

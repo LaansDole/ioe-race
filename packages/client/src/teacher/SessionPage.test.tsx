@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { RequireAuth } from '../api/auth';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { errorText } from '../i18n';
 import { lastSocket, resetSockets } from '../test/fakeSocket';
@@ -119,5 +120,55 @@ describe('SessionPage', () => {
     expect(screen.getByTestId('results-row-2')).toHaveTextContent('—');
     expect(screen.getByTestId('results-csv')).toHaveAttribute('href', '/api/sessions/s1/results.csv');
     expect(screen.getByTestId('results-back')).toHaveAttribute('href', '/teacher');
+  });
+
+  it('a socket the server no longer recognises sends the teacher to the login page, with the way back (B8)', async () => {
+    function LoginProbe() {
+      return <p>{`login from ${(useLocation().state as { from?: string } | null)?.from}`}</p>;
+    }
+    renderApp(
+      <Routes>
+        <Route path="/teacher/login" element={<LoginProbe />} />
+        <Route
+          path="/teacher/session/:id"
+          element={
+            <RequireAuth>
+              <SessionPage />
+            </RequireAuth>
+          }
+        />
+      </Routes>,
+      { route: '/teacher/session/s1' },
+    );
+    await screen.findByText('Đang kết nối...');
+    lastSocket().serverEmit('connect_error', new Error('unauthenticated'));
+    expect(await screen.findByText('login from /teacher/session/s1')).toBeInTheDocument();
+  });
+
+  it('a host action answered with unauthenticated also goes to the login page (B8)', async () => {
+    function LoginProbe() {
+      return <p>login page</p>;
+    }
+    renderApp(
+      <Routes>
+        <Route path="/teacher/login" element={<LoginProbe />} />
+        <Route
+          path="/teacher/session/:id"
+          element={
+            <RequireAuth>
+              <SessionPage />
+            </RequireAuth>
+          }
+        />
+      </Routes>,
+      { route: '/teacher/session/s1' },
+    );
+    const user = userEvent.setup();
+    await screen.findByText('Đang kết nối...');
+    const s = lastSocket();
+    s.serverEmit('snapshot', { session: sessionInfo(), players: [progress(0)] });
+    await user.click(screen.getByTestId('host-start'));
+    await s.reply('host:start', { ok: false, error: 'unauthenticated' });
+    expect(await screen.findByText('login page')).toBeInTheDocument();
   });
 });
