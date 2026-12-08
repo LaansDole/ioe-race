@@ -89,7 +89,7 @@ export function TimerBar({
   const [remainingAtMount] = useState(() => remainingMs);
   const s = Math.ceil(remainingMs / 1000);
   return (
-    <div className="timer" data-testid="play-timer" aria-label={t('play.timer', { s })}>
+    <div className="timer" data-testid="play-timer" role="timer" aria-label={t('play.timer', { s })}>
       <div className="timer-track">
         <div
           key={questionId}

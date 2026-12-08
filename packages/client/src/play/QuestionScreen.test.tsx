@@ -38,6 +38,7 @@ describe('QuestionScreen', () => {
     expect(screen.getByTestId('play-race-clock')).toHaveTextContent('10:00');
     expect(screen.getByTestId('play-minitrack')).toHaveAttribute('data-barrier', '0');
     expect(screen.getByTestId('play-timer')).toHaveTextContent('30');
+    expect(screen.getByRole('timer')).toBe(screen.getByTestId('play-timer')); // B10
     expect(screen.getByTestId('play-gate')).toHaveAttribute('data-open', 'false');
     expect(screen.queryByTestId('play-feedback')).toBeNull();
   });
