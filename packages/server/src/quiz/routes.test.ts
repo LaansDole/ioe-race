@@ -133,4 +133,21 @@ describe('quiz routes', () => {
       questions: quiz.questions.map(({ id: _id, ...q }) => q),
     });
   });
+  it('A12: import and save accept bodies up to 2 MiB and answer 413 too_large beyond that', async () => {
+    const quiz = seedQuiz(t.app);
+    const body = (bytes: number) => JSON.stringify({ format: 'csv', text: 'x'.repeat(bytes) });
+    const send = (method: Method, url: string, payload: string) =>
+      t.app.fastify.inject({ method, url, payload, headers: { cookie: t.cookie, 'content-type': 'application/json' } });
+    for (const [method, url] of [['POST', '/api/quizzes/import'], ['PUT', `/api/quizzes/${quiz.id}`]] as [Method, string][]) {
+      const big = await send(method, url, body(2 * 1024 * 1024));
+      expect(big.statusCode, url).toBe(413);
+      expect(big.json(), url).toEqual({ error: 'too_large' });
+      // 1.5 MiB is over Fastify's 1 MiB default but inside the route's limit: it is parsed and judged on content.
+      expect((await send(method, url, body(1536 * 1024))).statusCode, url).toBe(400);
+    }
+    // Other routes keep the default limit, with the same error code.
+    const other = await send('POST', '/api/quizzes', JSON.stringify({ title: 'x'.repeat(1100 * 1024) }));
+    expect(other.statusCode).toBe(413);
+    expect(other.json()).toEqual({ error: 'too_large' });
+  });
 });

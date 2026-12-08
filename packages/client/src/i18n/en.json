@@ -164,6 +164,7 @@
     "bad_password": "Enter a password of at least 6 characters.",
     "bad_name": "Enter your name.",
     "bad_request": "The request was not valid. Reload the page and try again.",
+    "too_large": "That is too large to send. Split it and try again.",
     "not_found": "Not found. It may have been deleted.",
     "import_failed": "Nothing was imported. Fix the rows below.",
     "quiz_invalid": "This quiz is not ready to race. Fix the items below.",

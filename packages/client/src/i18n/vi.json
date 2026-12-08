@@ -164,6 +164,7 @@
     "bad_password": "Nhập mật khẩu có ít nhất 6 ký tự.",
     "bad_name": "Nhập tên của bạn.",
     "bad_request": "Dữ liệu gửi lên không hợp lệ. Tải lại trang rồi thử lại.",
+    "too_large": "Nội dung gửi lên quá lớn. Chia nhỏ rồi thử lại.",
     "not_found": "Không tìm thấy. Có thể đã bị xóa.",
     "import_failed": "Chưa nhập gì. Sửa các dòng bên dưới.",
     "quiz_invalid": "Bộ câu hỏi chưa đủ điều kiện để đua. Sửa các mục bên dưới.",

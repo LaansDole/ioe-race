@@ -32,7 +32,7 @@ const ERROR_CODES = [
   'import_failed', 'quiz_invalid', 'internal', 'network', 'unknown',
   'bad_pin', 'bad_nickname', 'nickname_taken', 'session_full', 'ended', 'bad_token', 'kicked', 'not_running',
   'stale_question', 'rate_limited', 'finished', 'bad_payload', 'not_in_lobby', 'no_players', 'not_paused',
-  'already_ended', 'unknown_player', 'expired',
+  'already_ended', 'unknown_player', 'expired', 'too_large',
 ];
 
 describe('locale files', () => {

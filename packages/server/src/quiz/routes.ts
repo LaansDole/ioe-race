@@ -15,6 +15,8 @@ const importBody = z.object({
   title: z.string().max(200).optional(),
 });
 const NOT_FOUND = { error: 'not_found' };
+/** A whole quiz travels in one body (import, save): 2 MiB instead of Fastify's 1 MiB default. */
+const QUIZ_BODY = { bodyLimit: 2 * 1024 * 1024 };
 const BAD_REQUEST = { error: 'bad_request' };
 
 /** The export file: QuizInput without question ids (import regenerates them anyway). */
@@ -42,7 +44,7 @@ export function registerQuizRoutes(fastify: FastifyInstance, deps: AppDeps): voi
       return deps.quizzes.get(request.params.id) ?? reply.code(404).send(NOT_FOUND);
     });
 
-    scope.put<ById>('/api/quizzes/:id', async (request, reply) => {
+    scope.put<ById>('/api/quizzes/:id', QUIZ_BODY, async (request, reply) => {
       const body = quizInputSchema.safeParse(request.body);
       if (!body.success) return reply.code(400).send(BAD_REQUEST);
       return deps.quizzes.replace(request.params.id, body.data) ?? reply.code(404).send(NOT_FOUND);
@@ -71,7 +73,7 @@ export function registerQuizRoutes(fastify: FastifyInstance, deps: AppDeps): voi
         .send(JSON.stringify(toExport(quiz), null, 2));
     });
 
-    scope.post('/api/quizzes/import', async (request, reply) => {
+    scope.post('/api/quizzes/import', QUIZ_BODY, async (request, reply) => {
       const body = importBody.safeParse(request.body);
       if (!body.success) return reply.code(400).send(BAD_REQUEST);
       const result = parseImport(body.data.format, body.data.text, body.data.title);

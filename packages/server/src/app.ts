@@ -74,6 +74,7 @@ export async function createApp(config: AppConfig): Promise<App> {
   // Every error leaves as { error: code }, never Fastify's default shape.
   fastify.setErrorHandler((error: FastifyError, _request, reply) => {
     const status = error.statusCode ?? 500;
+    if (status === 413) return reply.code(413).send({ error: 'too_large' });
     if (status < 500) return reply.code(status).send({ error: 'bad_request' });
     console.error(error);
     return reply.code(500).send({ error: 'internal' });
