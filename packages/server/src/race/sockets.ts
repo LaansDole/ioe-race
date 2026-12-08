@@ -72,6 +72,14 @@ export function attachSockets(io: Server, deps: SocketDeps): void {
     };
 
     on(socket, 'join', (payload, reply) => {
+      // One player per socket: without this guard, a single client replaying
+      // join fills the lobby (and the player table) with ghost cars.
+      // Re-joining is allowed once the old session ended or the player was kicked.
+      if (bound) {
+        const old = sessions.get(bound.sessionId);
+        const gone = !old || old.status === 'ended' || !old.race.players[bound.playerId];
+        if (!gone) return reply({ ok: false, error: 'already_bound' });
+      }
       const r = sessions.join(str(payload, 'pin'), str(payload, 'nickname'));
       if (!r.ok) return reply(r);
       bind(r.sessionId, r.player.id);
@@ -79,7 +87,6 @@ export function attachSockets(io: Server, deps: SocketDeps): void {
       reply(ack);
       sessions.connect(r.sessionId, r.player.id);
     });
-
     on(socket, 'resume', (payload, reply) => {
       const r = sessions.resume(str(payload, 'playerToken'));
       if (!r.ok) return reply(r);

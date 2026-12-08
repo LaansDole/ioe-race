@@ -71,6 +71,21 @@ it('join errors: bad_pin, bad_nickname, nickname_taken, ended', async () => {
   expect(await emitAck(p, 'answer', { questionId: 'x', answer: { type: 'tf', value: true } })).toEqual({ ok: false, error: 'not_running' });
 });
 
+it('a bound socket cannot mint more players, but may rejoin after its session ends', async () => {
+  const { pin, teacher } = await lobby();
+  const p = await connectPlayer(ctx.url);
+  const first = await emitAck<JoinAck>(p, 'join', { pin, nickname: 'An' });
+  expect(first.ok).toBe(true);
+  // One player per socket: repeating join must not fill the lobby with ghosts.
+  for (const nickname of ['Bình', 'Cường', 'Dũng']) {
+    expect(await emitAck(p, 'join', { pin, nickname })).toEqual({ ok: false, error: 'already_bound' });
+  }
+  expect(await emitAck(teacher, 'host:end', {})).toEqual({ ok: true });
+  // After the race ends the same socket may join a fresh session.
+  const second = await hostSession(ctx, seedQuiz(ctx.app, 5, 1).id);
+  expect((await emitAck<JoinAck>(p, 'join', { pin: second.pin, nickname: 'An' })).ok).toBe(true);
+});
+
 it('a teacher socket needs a valid sid cookie; screen and teacher sockets need a known session', async () => {
   const { sessionId } = await lobby();
   await expect(connectTeacher(ctx.url, sessionId, 'sid=nope')).rejects.toThrow('unauthenticated');
