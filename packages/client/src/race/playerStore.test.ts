@@ -127,6 +127,59 @@ describe('playerReducer', () => {
     expect(again.question?.question.id).toBe('q9');
   });
 
+  it('keeps a question or finished that lands before the resume ack (polling transport)', () => {
+    const ack = {
+      player: progress(6, { nickname: 'Minh', barrier: 3, penalties: 2, points: 280 }),
+      session: sessionInfo({ status: 'running', raceElapsedMs: 50_000 }),
+    };
+    const early = run(
+      { type: 'question', msg: questionMsg(mcQuestion('q4'), { barrierIndex: 3, raceElapsedMs: 50_000, remainingMs: 12_000 }), at: 5 },
+      { type: 'resumed', ack, at: 10 },
+    );
+    expect(early.phase).toBe('question');
+    expect(early.player).toEqual(me);
+    expect(early.question?.question.id).toBe('q4');
+    expect(early.deadlineMs).toBe(62_000);
+
+    const done = run(
+      { type: 'finished', msg: { rank: 2, finishMs: 48_000, totalTimeMs: 58_000, points: 900 } },
+      { type: 'resumed', ack, at: 10 },
+    );
+    expect(done.phase).toBe('finished');
+    expect(done.finished?.rank).toBe(2);
+    expect(done.player).toEqual(me);
+  });
+
+  it('keeps a question that lands before the join ack (late join on polling transport)', () => {
+    const early = run(
+      { type: 'question', msg: questionMsg(mcQuestion('q1'), { raceElapsedMs: 30_000 }), at: 5 },
+      { type: 'joined', ack: { playerToken: 'tok', player: me, session: sessionInfo({ status: 'running', raceElapsedMs: 30_000 }) }, at: 10 },
+    );
+    expect(early.phase).toBe('question');
+    expect(early.question?.question.id).toBe('q1');
+  });
+
+  it('keeps the option and chip arrangement already on screen when the same id is re-sent', () => {
+    const first = run(joined, { type: 'question', msg: questionMsg(mcQuestion('q1')), at: 0 });
+    const reshuffled = mcQuestion('q1', {
+      options: [
+        { id: 'oc', text: 'going' },
+        { id: 'oa', text: 'go' },
+        { id: 'ob', text: 'goes' },
+      ],
+    });
+    const again = playerReducer(first, {
+      type: 'question',
+      msg: questionMsg(reshuffled, { raceElapsedMs: 30_000 }),
+      at: 10,
+    });
+    expect(again.question?.question).toBe(first.question?.question);
+    expect(again.deadlineMs).toBe(60_000);
+    // A different id replaces the arrangement.
+    const next = playerReducer(again, { type: 'question', msg: questionMsg(mcQuestion('q2'), { raceElapsedMs: 60_000 }), at: 20 });
+    expect(next.question?.question.id).toBe('q2');
+  });
+
   it('maps resume errors: kicked shows the kicked screen, ended returns to join with the error, bad_token returns silently', () => {
     expect(run({ type: 'resumeFailed', error: 'kicked' }).phase).toBe('kicked');
     const ended = run({ type: 'resumeFailed', error: 'ended' });

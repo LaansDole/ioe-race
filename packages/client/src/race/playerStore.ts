@@ -82,15 +82,26 @@ export const initialPlayerState: PlayerState = {
 export const FEEDBACK_MS = 2000;
 export const GATE_HOLD_MS = 900;
 export const FORGET_TOKEN_ERRORS: readonly string[] = ['bad_token', 'kicked', 'ended'];
+/**
+ * On polling transport the server's first question/finished for this player can be
+ * dispatched before the join/resume ack (the ack resolves in a microtask, the event
+ * synchronously). Carry what already arrived into the session state instead of losing it.
+ */
+function earlyCarried(state: PlayerState): Partial<PlayerState> {
+  if (state.player !== null || (state.question === null && state.finished === null)) return {};
+  return { phase: state.phase, question: state.question, deadlineMs: state.deadlineMs, finished: state.finished };
+}
 
 export function playerReducer(state: PlayerState, action: PlayerAction): PlayerState {
   switch (action.type) {
     case 'joined': {
       const { player, session } = action.ack;
+      const carried = earlyCarried(state);
       return {
         ...initialPlayerState,
+        ...carried,
+        phase: carried.phase ?? 'waiting',
         offline: state.offline,
-        phase: 'waiting',
         player,
         session,
         clock: anchorFrom(session.raceElapsedMs, session.status, action.at),
@@ -102,9 +113,10 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
       const player: PublicPlayer = { id: p.id, nickname: p.nickname, carIndex: p.carIndex, connected: p.connected };
       // A reconnect of the same player keeps the question on screen until the server re-sends it.
       const same = state.player?.id === p.id;
+      const carried = same ? {} : earlyCarried(state);
       return {
-        ...(same ? state : initialPlayerState),
-        phase: same ? state.phase : 'waiting',
+        ...(same ? state : { ...initialPlayerState, ...carried }),
+        phase: same ? state.phase : carried.phase ?? 'waiting',
         error: null,
         offline: state.offline,
         player,
@@ -141,12 +153,16 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
       };
     }
     case 'question': {
-      if (!state.player || state.phase === 'final') return state;
+      if (state.phase === 'final') return state;
       const { msg } = action;
+      // Every send re-shuffles options and chips; keeping the arrangement already on
+      // screen preserves an in-progress draft and the order-question rail.
+      const question =
+        state.question?.question.id === msg.question.id ? { ...msg, question: state.question.question } : msg;
       return {
         ...state,
         phase: 'question',
-        question: msg,
+        question,
         deadlineMs: msg.raceElapsedMs + msg.remainingMs,
         barrier: msg.barrierIndex,
         clock: { raceElapsedMs: msg.raceElapsedMs, at: action.at, running: !state.paused },
