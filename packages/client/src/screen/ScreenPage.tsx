@@ -14,7 +14,7 @@ import './screen.css';
 export function ScreenPage() {
   const { sessionId = '' } = useParams();
   const { t } = useTranslation();
-  const { state, error } = useWatchSession('screen', sessionId);
+  const { state, error, offline } = useWatchSession('screen', sessionId);
   const status = state.session?.status ?? null;
   const now = useNow(status === 'countdown' || status === 'running');
   const elapsed = useClock(state.clock);
@@ -62,6 +62,11 @@ export function ScreenPage() {
     <main className="screen" data-status={status ?? 'connecting'}>
       <CarSymbols />
       {body}
+      {offline && state.session && (
+        <p className="screen-offline" data-testid="screen-offline" role="status">
+          {t('screen.offline')}
+        </p>
+      )}
       <button
         type="button"
         className="screen-sound"

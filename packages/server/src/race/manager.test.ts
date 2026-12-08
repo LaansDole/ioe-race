@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { MAX_PLAYERS, currentQuestion, publicQuestionSchema, type QuestionMsg, type ResultRow } from '@ioe-race/shared';
 import { createHarness } from '../testing/managerHarness';
 import { rooms } from './manager';
@@ -212,4 +212,24 @@ it('A19: PINs are not drawn from the race rng', () => {
     return [1, 2, 3].map(() => h.host(h.seed()).pin);
   };
   expect(pins()).not.toEqual(pins());
+});
+
+it('a snapshot taken during the countdown carries the time left, and none once the race runs (B13)', () => {
+  vi.useFakeTimers();
+  try {
+    const h = createHarness({ countdownMs: 3000 });
+    const { sessionId, pin } = h.host(h.seed());
+    h.join(pin, 'An');
+    expect(h.manager.snapshot(sessionId).countdown).toBeUndefined();
+    h.manager.hostStart(sessionId);
+    expect(h.manager.snapshot(sessionId).countdown).toEqual({ ms: 3000, remainingMs: 3000 });
+    h.clock.t += 1200;
+    expect(h.manager.snapshot(sessionId).countdown).toEqual({ ms: 3000, remainingMs: 1800 });
+    vi.advanceTimersByTime(3000);
+    expect(h.manager.snapshot(sessionId).session.status).toBe('running');
+    expect(h.manager.snapshot(sessionId).countdown).toBeUndefined();
+    h.manager.close();
+  } finally {
+    vi.useRealTimers();
+  }
 });

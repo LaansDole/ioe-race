@@ -243,6 +243,7 @@
     "barriers": "{{n}}/{{total}} barriers"
   },
   "screen": {
+    "offline": "Lost the connection to the teacher's laptop. Reconnecting.",
     "joinOnPhone": "Join on your phone",
     "pin": "PIN",
     "qr": "QR code to join the race",

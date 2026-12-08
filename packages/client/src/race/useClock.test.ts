@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { countdownDigit, elapsedAt, raceRemainingMs, useClock, type ClockAnchor } from './useClock';
+import { clockNow, countdownDigit, elapsedAt, raceRemainingMs, useClock, type ClockAnchor } from './useClock';
 
 afterEach(() => vi.useRealTimers());
 
@@ -29,17 +29,33 @@ describe('useClock', () => {
   it('advances every 250 ms while running and holds while stopped', () => {
     vi.useFakeTimers();
     vi.setSystemTime(10_000);
-    const running: ClockAnchor = { raceElapsedMs: 0, at: 10_000, running: true };
+    const running: ClockAnchor = { raceElapsedMs: 0, at: clockNow(), running: true };
     const { result, rerender } = renderHook(({ anchor }) => useClock(anchor), { initialProps: { anchor: running } });
     expect(result.current).toBe(0);
     act(() => {
       vi.advanceTimersByTime(1000);
     });
     expect(result.current).toBe(1000);
-    rerender({ anchor: { raceElapsedMs: 1200, at: Date.now(), running: false } });
+    rerender({ anchor: { raceElapsedMs: 1200, at: clockNow(), running: false } });
     act(() => {
       vi.advanceTimersByTime(5000);
     });
     expect(result.current).toBe(1200);
+  });
+
+  it('keeps counting when the wall clock is set back: anchors use the monotonic clock (B18)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(10_000_000);
+    const anchor: ClockAnchor = { raceElapsedMs: 0, at: clockNow(), running: true };
+    const { result } = renderHook(() => useClock(anchor));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(result.current).toBe(1000);
+    vi.setSystemTime(Date.now() - 3_600_000); // the laptop syncs its clock mid-race
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(result.current).toBe(2000);
   });
 });

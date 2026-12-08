@@ -78,4 +78,25 @@ describe('watchReducer', () => {
     );
     expect(finishedCount(s)).toBe(2);
   });
+
+  it('a snapshot taken mid-countdown seeds the countdown from the time left (B13)', () => {
+    const s = watchReducer(initialWatchState, {
+      type: 'snapshot',
+      msg: { session: sessionInfo({ status: 'countdown' }), players: [progress(0)], countdown: { ms: 3000, remainingMs: 1200 } },
+      at: 10_000,
+    });
+    // 1800 ms of the 3000 already ran: the digit maths sees a countdown that began at 8200.
+    expect(s.countdown).toEqual({ ms: 3000, at: 8200 });
+    expect(watchReducer(initialWatchState, snap('running', [])).countdown).toBeNull();
+  });
+
+  it('going offline freezes the race clock where it was; the next snapshot restarts it (B12)', () => {
+    const s0 = watchReducer(initialWatchState, snap('running', [progress(0)], 30_000));
+    const s1 = watchReducer(s0, { type: 'offline', at: 3000 });
+    expect(elapsedAt(s1.clock!, 3000)).toBe(32_000);
+    expect(elapsedAt(s1.clock!, 60_000)).toBe(32_000);
+    expect(s1.session?.status).toBe('running');
+    const s2 = watchReducer(s1, { ...snap('running', [progress(0)], 45_000), at: 20_000 } as WatchAction);
+    expect(elapsedAt(s2.clock!, 21_000)).toBe(46_000);
+  });
 });

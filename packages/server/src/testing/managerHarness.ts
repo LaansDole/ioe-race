@@ -32,12 +32,12 @@ export interface Harness {
   flush(): Promise<void>;
 }
 
-export function createHarness(opts: { db?: Db; clock?: { t: number } } = {}): Harness {
+export function createHarness(opts: { db?: Db; clock?: { t: number }; countdownMs?: number } = {}): Harness {
   const db = opts.db ?? openDb(':memory:');
   const clock = opts.clock ?? { t: 1_000_000 };
   const config: AppConfig = {
     ...loadConfig({ DB_PATH: ':memory:' }),
-    countdownMs: 0,
+    countdownMs: opts.countdownMs ?? 0,
     tickMs: 3_600_000,
     now: () => clock.t,
     rng: seededRng(7),

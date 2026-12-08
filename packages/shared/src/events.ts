@@ -63,6 +63,8 @@ export interface KickPayload {
 export interface SnapshotMsg {
   session: SessionInfo;
   players: PlayerProgress[];
+  /** Present only while status is 'countdown': its full length and what is left of it. */
+  countdown?: { ms: number; remainingMs: number };
 }
 export interface LobbyMsg {
   players: PublicPlayer[];

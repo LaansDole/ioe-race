@@ -133,4 +133,38 @@ describe('ScreenPage', () => {
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(localStorage.getItem('vedich.sound')).toBe('on');
   });
+
+  it('shows a reconnecting band and holds the clock while the socket is down (B12)', () => {
+    vi.useFakeTimers();
+    const s = renderScreen();
+    s.serverConnect();
+    s.serverEmit('snapshot', { session: sessionInfo({ status: 'running', raceElapsedMs: 60_000 }), players: [progress(0)] });
+    expect(screen.queryByTestId('screen-offline')).toBeNull();
+    s.serverDisconnect();
+    expect(screen.getByTestId('screen-offline')).toHaveTextContent('Mất kết nối với máy giáo viên. Đang kết nối lại.');
+    expect(screen.getByTestId('screen-race')).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(screen.getByTestId('screen-clock')).toHaveTextContent('09:00');
+    s.serverConnect();
+    s.serverEmit('snapshot', { session: sessionInfo({ status: 'running', raceElapsedMs: 70_000 }), players: [progress(0)] });
+    expect(screen.queryByTestId('screen-offline')).toBeNull();
+    expect(screen.getByTestId('screen-clock')).toHaveTextContent('08:50');
+  });
+
+  it('opened mid-countdown it shows the digit for the time left, then the race (B13)', () => {
+    vi.useFakeTimers();
+    const s = renderScreen();
+    s.serverEmit('snapshot', {
+      session: sessionInfo({ status: 'countdown' }),
+      players: [progress(0)],
+      countdown: { ms: 3000, remainingMs: 1500 },
+    });
+    expect(screen.getByTestId('screen-countdown')).toHaveTextContent('2');
+    act(() => {
+      vi.advanceTimersByTime(750);
+    });
+    expect(screen.getByTestId('screen-countdown')).toHaveTextContent('1');
+  });
 });

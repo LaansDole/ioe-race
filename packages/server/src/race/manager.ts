@@ -70,6 +70,8 @@ export interface LiveSession {
   /** Open player sockets per player id; a player is connected while present. */
   sockets: Map<string, number>;
   countdown: NodeJS.Timeout | null;
+  /** config.now() when the countdown ends; null outside a countdown. */
+  countdownEndsAt: number | null;
 }
 
 export interface ManagerDeps {
@@ -119,6 +121,7 @@ export class SessionManager {
       status: 'lobby',
       sockets: new Map(),
       countdown: null,
+      countdownEndsAt: null,
     };
     this.deps.repo.createSession({ id: s.id, quizId, pin: s.pin, snapshot, stateJson: this.stateJson(s) });
     this.live.set(s.id, s);
@@ -167,6 +170,7 @@ export class SessionManager {
       status,
       sockets: new Map(),
       countdown: null,
+      countdownEndsAt: null,
     };
   }
 
@@ -177,9 +181,14 @@ export class SessionManager {
 
   snapshot(id: string): SnapshotMsg {
     const s = this.must(id);
+    const { config } = this.deps;
     return {
       session: this.infoOf(s),
       players: s.race.order.map((pid) => toProgress(s.race, pid, s.sockets.has(pid))),
+      // A projector opened or reconnected mid-countdown missed the `countdown` event.
+      ...(s.status === 'countdown' && s.countdownEndsAt !== null
+        ? { countdown: { ms: config.countdownMs, remainingMs: Math.max(0, s.countdownEndsAt - config.now()) } }
+        : {}),
     };
   }
 
@@ -331,6 +340,7 @@ export class SessionManager {
     s.status = 'countdown';
     this.persist(s);
     this.toAll(s, 'countdown', { ms: this.deps.config.countdownMs });
+    s.countdownEndsAt = this.deps.config.now() + this.deps.config.countdownMs;
     s.countdown = setTimeout(() => this.beginRace(s), this.deps.config.countdownMs);
     return { ok: true };
   }
@@ -376,6 +386,7 @@ export class SessionManager {
 
   private beginRace(s: LiveSession): void {
     s.countdown = null;
+    s.countdownEndsAt = null;
     if (s.status !== 'countdown') return;
     s.clock.start();
     const events = startRace(s.race, 0);

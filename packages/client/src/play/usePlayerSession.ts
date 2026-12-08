@@ -1,3 +1,4 @@
+import { clockNow } from '../race/useClock';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { EVENTS } from '@ioe-race/shared';
 import type {
@@ -55,7 +56,7 @@ export function usePlayerSession(): PlayerSession {
       if (!stored) return;
       void emitAck<ResumeAck>(socket, EVENTS.resume, { playerToken: stored.playerToken }).then((ack) => {
         if (ack.ok) {
-          dispatch({ type: 'resumed', ack, at: Date.now() });
+          dispatch({ type: 'resumed', ack, at: clockNow() });
           return;
         }
         if (forgetsToken(ack.error)) forgetPlayer();
@@ -64,12 +65,12 @@ export function usePlayerSession(): PlayerSession {
       });
     });
     socket.on('disconnect', () => dispatch({ type: 'connection', online: false }));
-    socket.on(EVENTS.countdown, (msg: CountdownMsg) => dispatch({ type: 'countdown', msg, at: Date.now() }));
-    socket.on(EVENTS.state, (msg: StateMsg) => dispatch({ type: 'state', msg, at: Date.now() }));
-    socket.on(EVENTS.question, (msg: QuestionMsg) => dispatch({ type: 'question', msg, at: Date.now() }));
+    socket.on(EVENTS.countdown, (msg: CountdownMsg) => dispatch({ type: 'countdown', msg, at: clockNow() }));
+    socket.on(EVENTS.state, (msg: StateMsg) => dispatch({ type: 'state', msg, at: clockNow() }));
+    socket.on(EVENTS.question, (msg: QuestionMsg) => dispatch({ type: 'question', msg, at: clockNow() }));
     socket.on(EVENTS.result, (msg: ResultMsg) => {
       if (!msg.correct) navigator.vibrate?.(30);
-      dispatch({ type: 'result', msg, at: Date.now() });
+      dispatch({ type: 'result', msg, at: clockNow() });
     });
     socket.on(EVENTS.finished, (msg: FinishedMsg) => dispatch({ type: 'finished', msg }));
     socket.on(EVENTS.raceEnd, (msg: RaceEndMsg) => {
@@ -96,7 +97,7 @@ export function usePlayerSession(): PlayerSession {
       return;
     }
     localStorage.setItem(PLAYER_KEY, JSON.stringify({ pin, playerToken: ack.playerToken } satisfies StoredPlayer));
-    dispatch({ type: 'joined', ack, at: Date.now() });
+    dispatch({ type: 'joined', ack, at: clockNow() });
   }, []);
 
   const answer = useCallback(async (questionId: string, answer: AnswerInput) => {

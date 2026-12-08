@@ -4,10 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PublicQuestion, ResultMsg } from '@ioe-race/shared';
 import { initialPlayerState, playerReducer, type PlayerAction, type PlayerState } from '../race/playerStore';
 import { mcQuestion, publicPlayer, questionMsg, sessionInfo } from '../test/raceFixtures';
+import { clockNow } from '../race/useClock';
 import { QuestionScreen } from './QuestionScreen';
 
 function asked(question: PublicQuestion = mcQuestion(), ...more: PlayerAction[]): PlayerState {
-  const now = Date.now();
+  const now = clockNow();
   const actions: PlayerAction[] = [
     { type: 'joined', ack: { playerToken: 't', player: publicPlayer(6, 'Minh'), session: sessionInfo() }, at: now },
     { type: 'state', msg: { status: 'running', raceElapsedMs: 0 }, at: now },
@@ -20,7 +21,7 @@ function asked(question: PublicQuestion = mcQuestion(), ...more: PlayerAction[])
 const result = (msg: Partial<ResultMsg>): PlayerAction => ({
   type: 'result',
   msg: { correct: false, timedOut: false, barrier: 0, gained: 0, points: 0, penalties: 1, penaltyS: 5, ...msg },
-  at: Date.now(),
+  at: clockNow(),
 });
 
 afterEach(() => vi.useRealTimers());
@@ -73,7 +74,7 @@ describe('QuestionScreen', () => {
     const reissued = asked(
       q,
       result({}),
-      { type: 'question', msg: questionMsg(q, { raceElapsedMs: 2_000 }), at: Date.now() },
+      { type: 'question', msg: questionMsg(q, { raceElapsedMs: 2_000 }), at: clockNow() },
     );
     rerender(<QuestionScreen state={reissued} onAnswer={onAnswer} />);
     expect(screen.getByTestId('mc-option-1')).toHaveAttribute('aria-pressed', 'false');

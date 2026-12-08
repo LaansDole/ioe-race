@@ -243,6 +243,7 @@
     "barriers": "{{n}}/{{total}} rào"
   },
   "screen": {
+    "offline": "Mất kết nối với máy giáo viên. Đang kết nối lại.",
     "joinOnPhone": "Vào bằng điện thoại",
     "pin": "Mã PIN",
     "qr": "Mã QR để vào cuộc đua",

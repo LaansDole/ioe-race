@@ -3,10 +3,16 @@ import type { SessionStatus } from '@ioe-race/shared';
 
 export const CLOCK_TICK_MS = 250;
 
+/**
+ * Client time for anchors and extrapolation. Monotonic: a laptop that syncs or changes its wall
+ * clock mid-race must not move the race clock. Only differences of two readings mean anything.
+ */
+export const clockNow = (): number => performance.now();
+
 /** The last race-clock value the server sent and the client time it arrived. */
 export interface ClockAnchor {
   raceElapsedMs: number;
-  /** Client Date.now() when the server value arrived. */
+  /** clockNow() when the server value arrived. */
   at: number;
   /** false in the lobby, during the countdown, while paused and after the end: the clock is frozen. */
   running: boolean;
@@ -32,13 +38,13 @@ export function countdownDigit(ms: number, sinceMs: number): 1 | 2 | 3 {
   return (3 - Math.min(2, Math.floor(Math.max(0, sinceMs) / step))) as 1 | 2 | 3;
 }
 
-/** Client Date.now(), re-read every 250 ms while `active`. */
+/** clockNow(), re-read every 250 ms while `active`. */
 export function useNow(active = true): number {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(clockNow);
   useEffect(() => {
     if (!active) return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
+    setNow(clockNow());
+    const id = setInterval(() => setNow(clockNow()), CLOCK_TICK_MS);
     return () => clearInterval(id);
   }, [active]);
   return now;

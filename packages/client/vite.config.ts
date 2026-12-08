@@ -24,6 +24,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     unstubGlobals: true,
+    // Race clocks read performance.now() (clockNow); vi.useFakeTimers() must drive it along with Date.
+    fakeTimers: { toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] },
     // Without this vitest stubs every .css import to '', including the ?raw imports tokens.test.ts reads.
     css: true,
   },
