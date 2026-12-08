@@ -438,3 +438,210 @@
 .chip[data-used='true'] span {
   visibility: hidden;
 }
+
+/* --- Join. Field Rule: yellow floods the page; one stripe cut at the one slant. --- */
+
+.join {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: 100dvh;
+  padding: var(--sp-6) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+
+.join::before {
+  content: '';
+  position: absolute;
+  inset-block: -10%;
+  left: 64%;
+  width: 22vw;
+  background: var(--livery-yellow-deep);
+  transform: skewX(var(--slant));
+}
+
+.join-form {
+  position: relative;
+  display: grid;
+  gap: var(--sp-4);
+  width: min(400px, 100%);
+  margin-inline: auto;
+}
+
+.join-form .field-label,
+.join-form .field-hint {
+  color: var(--ink);
+}
+
+/* The PIN is set like a number plate. */
+.join-form .field input.join-pin {
+  height: 72px;
+  padding: 0 var(--sp-4);
+  border: var(--keyline);
+  border-radius: var(--r-plate);
+  font-size: 2.5rem;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+/* Nickname Rule: Be Vietnam Pro 600, never uppercased. */
+.join-form .field input.join-nickname {
+  height: 56px;
+  padding: 0 var(--sp-4);
+  border: var(--keyline);
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+.join-form .btn {
+  width: 100%;
+  margin-top: var(--sp-2);
+}
+
+.join-error {
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--paper);
+  border: 2px solid var(--penalty-red);
+  border-radius: var(--r-control);
+  color: var(--penalty-red);
+  font-weight: 600;
+}
+
+/* --- Waiting, countdown, finished, final, kicked: one centred column. --- */
+
+.phase {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--sp-4);
+  min-height: 100dvh;
+  padding: var(--sp-8) var(--sp-4) calc(var(--sp-8) + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.phase--paper {
+  background: var(--paper);
+}
+
+.phase-car {
+  width: min(240px, 70%);
+}
+
+.phase-hint {
+  color: var(--ink-2);
+}
+
+.count-digit {
+  font-size: 40vw;
+  animation: count-in var(--dur-count) var(--ease-out);
+}
+
+@keyframes count-in {
+  from {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+/* The one chequer, along the top edge. */
+.phase--finish {
+  position: relative;
+}
+
+.phase-chequer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 24px;
+  border-bottom: var(--keyline);
+}
+
+.phase-heading {
+  text-transform: uppercase;
+}
+
+.phase-facts {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: var(--sp-6);
+  margin: 0;
+}
+
+.phase-facts dd {
+  margin: 0;
+}
+
+.final-list {
+  display: grid;
+  gap: var(--sp-2);
+  width: min(400px, 100%);
+  text-align: left;
+}
+
+.final-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--paper);
+  border: var(--keyline);
+  border-radius: var(--r-control);
+}
+
+.final-row[data-own='true'] {
+  background: var(--livery-yellow-tint);
+}
+
+.final-row .plate {
+  min-width: 0;
+}
+
+.final-time {
+  margin-left: auto;
+  flex: none;
+  font-weight: 600;
+}
+
+/* --- Paused and offline. --- */
+
+.paused-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  align-items: center;
+}
+
+.paused-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0.55;
+}
+
+.paused-band {
+  position: relative;
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-6) var(--sp-4);
+  background: var(--ink);
+  color: var(--paper);
+  text-align: center;
+}
+
+.offline-banner {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  z-index: 20;
+  padding: calc(var(--sp-1) + env(safe-area-inset-top)) var(--sp-4) var(--sp-1);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+}

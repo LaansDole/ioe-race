@@ -1,5 +1,6 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './api/auth';
+import { PlayPage } from './play/PlayPage';
 import { ImportPage } from './teacher/ImportPage';
 import { LoginPage } from './teacher/LoginPage';
 import { QuizEditorPage } from './teacher/QuizEditorPage';
@@ -9,6 +10,8 @@ import { TeacherLayout } from './teacher/TeacherLayout';
 export function AppRoutes() {
   return (
     <Routes>
+      <Route path="/" element={<Navigate to="/play" replace />} />
+      <Route path="/play" element={<PlayPage />} />
       <Route path="/teacher/login" element={<LoginPage />} />
       <Route
         path="/teacher"
