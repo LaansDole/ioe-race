@@ -7,7 +7,7 @@ import { errorText } from '../i18n';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Field } from '../ui/Field';
-import { editorReducer, initEditor, MAX_BACKUPS, MAX_BARRIERS, toQuizInput } from './editorState';
+import { editorReducer, initEditor, MAX_BACKUPS, MAX_BARRIERS, toQuizInput, type EditorDraft } from './editorState';
 import { QuestionFields, Tick } from './QuestionFields';
 import './QuizEditorPage.css';
 
@@ -46,6 +46,24 @@ export function QuizEditorPage() {
   return <QuizEditor key={quiz.id} quiz={quiz} hostBlocked={hostBlocked} />;
 }
 
+/**
+ * Unsaved edits survive a forced trip to the login page (a 401 while saving, B2): the dirty draft is
+ * kept in sessionStorage per quiz and offered back when the editor opens again in this tab.
+ */
+const stashKey = (quizId: string) => `vedich.draft.${quizId}`;
+
+function readStash(quiz: Quiz): EditorDraft | null {
+  const key = stashKey(quiz.id);
+  try {
+    const stash = JSON.parse(sessionStorage.getItem(key) ?? 'null') as { at: number; draft: EditorDraft } | null;
+    if (stash && stash.at > quiz.updatedAt && Array.isArray(stash.draft?.barriers)) return stash.draft;
+    sessionStorage.removeItem(key); // older than the server copy, or not a draft
+  } catch {
+    // Unreadable or storage disabled: nothing to restore.
+  }
+  return null;
+}
+
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error';
 interface Issues {
   errors: Issue[];
@@ -70,7 +88,8 @@ function QuizEditor({ quiz, hostBlocked }: { quiz: Quiz; hostBlocked: boolean })
   const [saveFailed, setSaveFailed] = useState(false);
   const [issues, setIssues] = useState<Issues | null>(null);
   const [blocked, setBlocked] = useState(hostBlocked);
-  const [hostError, setHostError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [stash, setStash] = useState(() => readStash(quiz));
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [pendingDelete, setPendingDelete] = useState<number | null>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
@@ -90,6 +109,37 @@ function QuizEditor({ quiz, hostBlocked }: { quiz: Quiz; hostBlocked: boolean })
   // (absent when the editor renders outside the layout).
   const unsaved = useOutletContext<RefObject<boolean> | undefined>();
   const blocker = useBlocker(() => dirty && !hosting.current && unsaved?.current !== false);
+
+  const latest = useRef(state);
+  latest.current = state;
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  const writeStash = useCallback(() => {
+    try {
+      sessionStorage.setItem(stashKey(quiz.id), JSON.stringify({ at: Date.now(), draft: latest.current.draft }));
+    } catch {
+      // Storage full or disabled: the leave prompts still guard the draft.
+    }
+  }, [quiz.id]);
+  const dropStash = useCallback(() => {
+    try {
+      sessionStorage.removeItem(stashKey(quiz.id));
+    } catch {
+      // Storage disabled.
+    }
+  }, [quiz.id]);
+  // Debounced while typing; flushed when the editor unmounts dirty (the 401 redirect).
+  useEffect(() => {
+    if (!dirty) return;
+    const timer = setTimeout(writeStash, 300);
+    return () => clearTimeout(timer);
+  }, [dirty, state.revision, writeStash]);
+  useEffect(
+    () => () => {
+      if (dirtyRef.current) writeStash();
+    },
+    [writeStash],
+  );
   useEffect(() => {
     if (!unsaved) return;
     unsaved.current = dirty;
@@ -109,15 +159,18 @@ function QuizEditor({ quiz, hostBlocked }: { quiz: Quiz; hostBlocked: boolean })
   async function save(): Promise<boolean> {
     const revision = state.revision; // edits made while saving stay dirty
     setSaving(true);
+    setActionError(null);
     try {
       await api.put(`/api/quizzes/${quiz.id}`, toQuizInput(state.draft));
-      setSavedRevision(revision);
+      setSavedRevision((cur) => Math.max(cur, revision));
+      if (latest.current.revision === revision) dropStash();
       setSaveFailed(false);
       setBlocked(false);
       refreshIssues();
       return true;
-    } catch {
+    } catch (err) {
       setSaveFailed(true);
+      setActionError(errorText(err instanceof ApiError ? err.code : 'unknown'));
       return false;
     } finally {
       setSaving(false);
@@ -125,7 +178,7 @@ function QuizEditor({ quiz, hostBlocked }: { quiz: Quiz; hostBlocked: boolean })
   }
 
   async function host() {
-    setHostError(null);
+    setActionError(null);
     if (dirty && !(await save())) return;
     try {
       const { sessionId } = await api.post<{ sessionId: string; pin: string }>('/api/sessions', { quizId: quiz.id });
@@ -136,7 +189,7 @@ function QuizEditor({ quiz, hostBlocked }: { quiz: Quiz; hostBlocked: boolean })
         setIssues((cur) => ({ errors: (err.issues ?? []) as Issue[], warnings: cur?.warnings ?? [] }));
         setBlocked(true);
       } else {
-        setHostError(errorText(err instanceof ApiError ? err.code : 'unknown'));
+        setActionError(errorText(err instanceof ApiError ? err.code : 'unknown'));
       }
     }
   }
@@ -192,16 +245,16 @@ function QuizEditor({ quiz, hostBlocked }: { quiz: Quiz; hostBlocked: boolean })
           {saveState === 'saved' && <Tick />}
           {t(`editor.saveStatus.${saveState}`)}
         </span>
-        <Button data-testid="editor-host" onClick={host}>
+        <Button data-testid="editor-host" disabled={saving} onClick={host}>
           {t('editor.host')}
         </Button>
         <Button variant="primary" className="editor-save" data-testid="editor-save" disabled={saving} onClick={save}>
           {t('editor.save')}
         </Button>
       </div>
-      {hostError && (
+      {actionError && (
         <p className="form-error" role="alert">
-          {hostError}
+          {actionError}
         </p>
       )}
 
@@ -405,8 +458,28 @@ function QuizEditor({ quiz, hostBlocked }: { quiz: Quiz; hostBlocked: boolean })
         title={t('editor.leaveTitle')}
         body={t('editor.leaveBody')}
         confirmLabel={t('editor.leaveConfirm')}
-        onConfirm={() => blocker.proceed?.()}
+        onConfirm={() => {
+          // The teacher chose to drop the edits: no stash, no restore offer later.
+          dirtyRef.current = false;
+          dropStash();
+          blocker.proceed?.();
+        }}
         onCancel={() => blocker.reset?.()}
+      />
+      <ConfirmDialog
+        open={stash !== null}
+        title={t('editor.restoreTitle')}
+        body={t('editor.restoreBody')}
+        confirmLabel={t('editor.restoreConfirm')}
+        cancelLabel={t('editor.restoreDiscard')}
+        onConfirm={() => {
+          if (stash) dispatch({ type: 'restore', draft: stash });
+          setStash(null);
+        }}
+        onCancel={() => {
+          dropStash();
+          setStash(null);
+        }}
       />
     </div>
   );

@@ -48,6 +48,10 @@
     "deleteBody": "Bộ câu hỏi và mọi câu hỏi trong đó sẽ bị xóa. Kết quả các cuộc đua đã chạy vẫn được giữ."
   },
   "editor": {
+    "restoreTitle": "Khôi phục thay đổi chưa lưu?",
+    "restoreBody": "Lần trước bạn rời trang này khi chưa lưu. Bản nháp vẫn còn trên trình duyệt này.",
+    "restoreConfirm": "Khôi phục",
+    "restoreDiscard": "Bỏ bản nháp",
     "leaveTitle": "Rời trang mà chưa lưu?",
     "leaveBody": "Các thay đổi chưa lưu sẽ mất.",
     "leaveConfirm": "Rời trang",

@@ -8,12 +8,14 @@ export interface ConfirmDialogProps {
   title: string;
   body?: string;
   confirmLabel: string;
+  /** Defaults to Cancel. */
+  cancelLabel?: string;
   danger?: boolean;
   onConfirm(): void;
   onCancel(): void;
 }
 
-export function ConfirmDialog({ open, title, body, confirmLabel, danger, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, danger, onConfirm, onCancel }: ConfirmDialogProps) {
   const { t } = useTranslation();
   const id = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -57,7 +59,7 @@ export function ConfirmDialog({ open, title, body, confirmLabel, danger, onConfi
         )}
         <div className="confirm-actions">
           <Button ref={cancelRef} data-testid="confirm-cancel" onClick={onCancel}>
-            {t('common.cancel')}
+            {cancelLabel ?? t('common.cancel')}
           </Button>
           <Button data-testid="confirm-ok" variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>
             {confirmLabel}

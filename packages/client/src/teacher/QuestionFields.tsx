@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 import { Field } from '../ui/Field';
 import {
   MAX_OPTIONS,
+  MAX_PROMPT,
   MIN_OPTIONS,
   questionKey,
   type DraftQuestion,
@@ -84,6 +85,7 @@ export function QuestionFields({
       <Field label={t('editor.prompt')}>
         <textarea
           rows={2}
+          maxLength={MAX_PROMPT}
           data-testid={`q-${k}-prompt`}
           value={q.prompt}
           onChange={(e) => dispatch({ type: 'setPrompt', q: qref, prompt: e.target.value })}

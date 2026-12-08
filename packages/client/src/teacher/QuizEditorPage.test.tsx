@@ -1,9 +1,10 @@
 import type { Quiz, QuizInput } from '@ioe-race/shared';
 import { makeQuiz } from '@ioe-race/shared/testing';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useParams } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
+import { fromQuiz } from './editorState';
 import { jsonError, mockFetch, type MockHandler } from '../test/mockFetch';
 import { renderApp } from '../test/render';
 import { QuizEditorPage } from './QuizEditorPage';
@@ -183,5 +184,87 @@ describe('QuizEditorPage', () => {
     await user.click(screen.getByTestId('nav-logout'));
     await user.click(screen.getByTestId('confirm-ok'));
     expect(await screen.findByText('login page')).toBeInTheDocument();
+  });
+
+  it('Host is disabled while a save is in flight (B3)', async () => {
+    const user = userEvent.setup();
+    let release!: () => void;
+    show({ 'PUT /api/quizzes/z1': () => new Promise((resolve) => (release = () => resolve(quiz))) });
+    await user.type(await screen.findByTestId('editor-title'), ' B');
+    await user.click(screen.getByTestId('editor-save'));
+    expect(screen.getByTestId('editor-host')).toBeDisabled();
+    expect(screen.getByTestId('editor-save')).toBeDisabled();
+    release();
+    await waitFor(() => expect(status()).toHaveAttribute('data-state', 'saved'));
+    expect(screen.getByTestId('editor-host')).toBeEnabled();
+  });
+
+  it('caps prompt, fill and order input at the server limits and names the save error (B4)', async () => {
+    const user = userEvent.setup();
+    show({ 'PUT /api/quizzes/z1': () => jsonError(413, 'too_large') });
+    expect(await screen.findByTestId('q-0-p-prompt')).toHaveAttribute('maxLength', '1000');
+    const accepted = screen.getByTestId('q-2-p-accepted');
+    await user.clear(accepted);
+    await user.click(accepted);
+    await user.paste(Array.from({ length: 25 }, (_, i) => `a${i}`).join('\n') + '\n' + 'x'.repeat(250));
+    const lines = (accepted as HTMLTextAreaElement).value.split('\n');
+    expect(lines).toHaveLength(20);
+    await user.clear(accepted);
+    await user.paste('x'.repeat(250));
+    expect((accepted as HTMLTextAreaElement).value).toHaveLength(200);
+
+    const order = screen.getByTestId('q-3-p-order');
+    await user.clear(order);
+    await user.click(order);
+    await user.paste(Array.from({ length: 12 }, () => 'a b').join('\n'));
+    expect((order as HTMLTextAreaElement).value.split('\n')).toHaveLength(10);
+    await user.clear(order);
+    await user.paste(Array.from({ length: 45 }, (_, i) => `w${i}`).join(' ') + ' ' + 'y'.repeat(120));
+    expect((order as HTMLTextAreaElement).value.split(' ')).toHaveLength(40);
+    await user.clear(order);
+    await user.paste('y'.repeat(120) + ' z');
+    expect((order as HTMLTextAreaElement).value).toBe('y'.repeat(100) + ' z');
+
+    await user.click(screen.getByTestId('editor-save'));
+    expect(await screen.findByText('Nội dung gửi lên quá lớn. Chia nhỏ rồi thử lại.')).toBeInTheDocument();
+  });
+
+  it('stashes unsaved edits for this tab and clears the stash once saved (B2)', async () => {
+    const user = userEvent.setup();
+    show({ 'PUT /api/quizzes/z1': () => quiz });
+    await user.type(await screen.findByTestId('editor-title'), ' B');
+    await waitFor(() => expect(sessionStorage.getItem('vedich.draft.z1')).toContain('Unit 3 B'));
+    await user.click(screen.getByTestId('editor-save'));
+    await waitFor(() => expect(status()).toHaveAttribute('data-state', 'saved'));
+    expect(sessionStorage.getItem('vedich.draft.z1')).toBeNull();
+  });
+
+  it('offers to restore a stash newer than the server copy; discard drops it (B2)', async () => {
+    const user = userEvent.setup();
+    const stash = () =>
+      sessionStorage.setItem('vedich.draft.z1', JSON.stringify({ at: 5, draft: { ...fromQuiz(quiz), title: 'Unit 3 lost' } }));
+    stash();
+    show();
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Khôi phục thay đổi chưa lưu?');
+    await user.click(screen.getByTestId('confirm-ok'));
+    expect(screen.getByTestId('editor-title')).toHaveValue('Unit 3 lost');
+    expect(status()).toHaveAttribute('data-state', 'dirty');
+    cleanup();
+
+    stash();
+    show();
+    await screen.findByRole('dialog');
+    await user.click(screen.getByTestId('confirm-cancel'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByTestId('editor-title')).toHaveValue('Unit 3');
+    expect(sessionStorage.getItem('vedich.draft.z1')).toBeNull();
+  });
+
+  it('ignores a stash older than the server copy (B2)', async () => {
+    sessionStorage.setItem('vedich.draft.z1', JSON.stringify({ at: 5, draft: { ...fromQuiz(quiz), title: 'old' } }));
+    show({ 'GET /api/quizzes/z1': () => ({ ...quiz, updatedAt: 10 }) });
+    expect(await screen.findByTestId('editor-title')).toHaveValue('Unit 3');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sessionStorage.getItem('vedich.draft.z1')).toBeNull();
   });
 });

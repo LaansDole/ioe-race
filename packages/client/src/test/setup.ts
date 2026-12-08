@@ -8,6 +8,7 @@ initI18n();
 beforeEach(async () => {
   await setLang('vi');
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 afterEach(() => cleanup());

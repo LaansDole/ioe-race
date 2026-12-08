@@ -48,6 +48,10 @@
     "deleteBody": "The quiz and all its questions will be deleted. Results of races already run are kept."
   },
   "editor": {
+    "restoreTitle": "Restore unsaved changes?",
+    "restoreBody": "You left this page before saving. The draft is still in this browser.",
+    "restoreConfirm": "Restore",
+    "restoreDiscard": "Discard draft",
     "leaveTitle": "Leave without saving?",
     "leaveBody": "Unsaved changes will be lost.",
     "leaveConfirm": "Leave",

@@ -55,6 +55,7 @@ export interface QuestionRef {
 }
 
 export type EditorAction =
+  | { type: 'restore'; draft: EditorDraft }
   | { type: 'setTitle'; title: string }
   | { type: 'setSetting'; field: keyof DraftSettings; value: string }
   | { type: 'addBarrier' }
@@ -90,6 +91,36 @@ export function blankQuestion(type: QuestionType = 'mc', id: string = newId()): 
     order: '',
     mediaPath: null,
   };
+}
+
+// Limits of quizInputSchema (packages/shared/src/schemas.ts); the editor refuses input beyond them.
+export const MAX_PROMPT = 1000;
+const MAX_FILL_LINES = 20;
+const MAX_FILL_CHARS = 200;
+const MAX_ORDER_LINES = 10;
+const MAX_ORDER_CHIPS = 40;
+const MAX_CHIP_CHARS = 100;
+
+/** Fill textarea text cut to the schema: 20 lines of 200 characters. */
+export function capAccepted(text: string): string {
+  return text
+    .split('\n')
+    .slice(0, MAX_FILL_LINES)
+    .map((line) => line.slice(0, MAX_FILL_CHARS))
+    .join('\n');
+}
+
+/** Word-order textarea text cut to the schema: 10 lines of 40 chips of 100 characters. Lines within it stay as typed. */
+export function capOrder(text: string): string {
+  return text
+    .split('\n')
+    .slice(0, MAX_ORDER_LINES)
+    .map((line) => {
+      const chips = parseOrderLine(line);
+      if (chips.length <= MAX_ORDER_CHIPS && chips.every((c) => c.length <= MAX_CHIP_CHARS)) return line;
+      return formatOrderLine(chips.slice(0, MAX_ORDER_CHIPS).map((c) => c.slice(0, MAX_CHIP_CHARS)));
+    })
+    .join('\n');
 }
 
 export function parseLines(text: string): string[] {
@@ -236,6 +267,8 @@ function setField<T, K extends keyof T>(obj: T, key: K, value: T[K]): T {
 
 function apply(draft: EditorDraft, action: EditorAction): EditorDraft {
   switch (action.type) {
+    case 'restore':
+      return action.draft;
     case 'setTitle':
       return setField(draft, 'title', action.title);
     case 'setSetting': {
@@ -305,9 +338,9 @@ function apply(draft: EditorDraft, action: EditorAction): EditorDraft {
     case 'setTf':
       return updateQuestion(draft, action.q, (q) => setField(q, 'tfValue', action.value));
     case 'setAccepted':
-      return updateQuestion(draft, action.q, (q) => setField(q, 'accepted', action.text));
+      return updateQuestion(draft, action.q, (q) => setField(q, 'accepted', capAccepted(action.text)));
     case 'setOrder':
-      return updateQuestion(draft, action.q, (q) => setField(q, 'order', action.text));
+      return updateQuestion(draft, action.q, (q) => setField(q, 'order', capOrder(action.text)));
   }
 }
 
