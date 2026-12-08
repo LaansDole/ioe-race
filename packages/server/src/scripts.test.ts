@@ -85,6 +85,18 @@ describe('package scripts', () => {
     );
     expect(missing).toEqual([]);
   });
+
+  // C3: only the root scripts resolve DB_PATH (default <repo>/data/ioe-race.db); a package script that
+  // started the server would open a second database under packages/server/data.
+  it('only the root scripts start the server', () => {
+    const starters = packageJsonFiles().flatMap((file) =>
+      scriptsOf(file)
+        .filter(([, script]) => /\bmain\.ts\b/.test(script))
+        .map(([name]) => `${file} "${name}"`),
+    );
+    expect(starters).toEqual([]);
+    expect(Object.fromEntries(scriptsOf(join(ROOT, 'packages', 'server', 'package.json')))).toHaveProperty('bots');
+  });
 });
 
 function rootScripts(): [string, string][] {
