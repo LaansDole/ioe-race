@@ -29,6 +29,15 @@ let session: { sessionId: string; pin: string };
 const students: Student[] = [];
 const traffic: (() => Promise<string[]>)[] = [];
 
+/** Pixels by which a track car (glyph, plate or name) runs past the track's right edge, once it has parked. */
+async function pastTrackEdge(screen: Page, number: string): Promise<number> {
+  return screen.getByTestId(`screen-car-${number}`).evaluate(async (car) => {
+    await Promise.all(car.getAnimations().map((a) => a.finished));
+    const edge = car.parentElement!.getBoundingClientRect().right;
+    return Math.max(...[...car.querySelectorAll('*')].map((el) => el.getBoundingClientRect().right)) - edge;
+  });
+}
+
 test.beforeAll(async ({ browser }) => {
   teacher = await (await newContext(browser)).newPage();
   await setupOrLogin(teacher);
@@ -74,6 +83,12 @@ test('three students race to the podium', async ({ browser }) => {
       // Checked before Bình's last answer: once everyone has finished, the race ends and phones leave this screen.
       await expect(an.getByTestId('play-finished')).toBeVisible();
       await expect(an.getByTestId('play-finished-rank')).toContainText('1');
+      // An's car is parked on the chequer while Bình is still driving: all of it stays on the track.
+      await expect(screen.getByTestId('screen-car-01')).toHaveAttribute('data-barrier', String(BARRIERS));
+      for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
+        await screen.setViewportSize(viewport);
+        expect(await pastTrackEdge(screen, '01'), `car 01 at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(0);
+      }
     }
     await answerCurrent(binh, key, { correct: true });
     if (!last) await expect(an.getByTestId('play-minitrack')).toHaveAttribute('data-barrier', String(b + 1));

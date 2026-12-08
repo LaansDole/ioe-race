@@ -358,6 +358,21 @@
   max-height: 80%;
 }
 
+.track-car-label {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+}
+
+/* Parked on the chequer there is no track left ahead of the car, so its plate and
+   nickname trail behind it. Compact cars carry the number on the roof instead. */
+.track:not([data-density='compact']) .track-car[data-parked='true'] .track-car-label {
+  position: absolute;
+  right: calc(100% - 0.2 * var(--u));
+  flex-direction: row-reverse;
+}
+
 .screen .track-car-number {
   flex: none;
   padding: 0 calc(0.6 * var(--u));

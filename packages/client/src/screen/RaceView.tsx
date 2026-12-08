@@ -92,17 +92,21 @@ export function RaceTrack({ players, barrierCount }: { players: PlayerProgress[]
         <Chequer className="track-finish" square={16} />
         {players.map((p) => {
           const { number } = carIdentity(p.carIndex);
+          const x = carX(p.barrier, barrierCount);
           return (
             <div
               key={p.id}
               className="track-car"
               data-testid={`screen-car-${number}`}
               data-barrier={p.barrier}
-              style={{ '--x': carX(p.barrier, barrierCount), '--lane': layout.laneOf[p.id] } as CSSProperties}
+              data-parked={x === barrierCount}
+              style={{ '--x': x, '--lane': layout.laneOf[p.id] } as CSSProperties}
             >
               <CarSvg carIndex={p.carIndex} view="top" hollow={!p.connected} />
-              <span className="track-car-number t-numeral">{number}</span>
-              {layout.density === 'name' && <span className="track-car-name">{p.nickname}</span>}
+              <span className="track-car-label">
+                <span className="track-car-number t-numeral">{number}</span>
+                {layout.density === 'name' && <span className="track-car-name">{p.nickname}</span>}
+              </span>
             </div>
           );
         })}
