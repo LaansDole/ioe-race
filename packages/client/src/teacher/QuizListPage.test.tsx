@@ -123,4 +123,19 @@ describe('QuizListPage', () => {
     await user.click(await screen.findByTestId('quiz-host-q1'));
     expect(await screen.findByText('host s1')).toBeInTheDocument();
   });
+
+  it('an error banner clears when the next action starts (B6)', async () => {
+    const user = userEvent.setup();
+    show({
+      'GET /api/quizzes': () => [summary('q1', 'Unit 3')],
+      'POST /api/quizzes/q1/duplicate': () => jsonError(500, 'internal'),
+      'DELETE /api/quizzes/q1': () => ({}),
+    });
+    await user.click(await screen.findByTestId('quiz-duplicate-q1'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Máy chủ gặp lỗi. Thử lại.');
+    await user.click(screen.getByTestId('quiz-delete-q1'));
+    await user.click(screen.getByTestId('confirm-ok'));
+    await waitFor(() => expect(screen.queryByTestId('quiz-row-q1')).toBeNull());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 });

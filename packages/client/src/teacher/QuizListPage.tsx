@@ -20,12 +20,14 @@ export function QuizListPage() {
   const fail = (err: unknown) => setError(errorText(err instanceof ApiError ? err.code : 'unknown'));
 
   const load = useCallback(() => {
+    setError(null);
     api.get<QuizSummary[]>('/api/quizzes').then(setQuizzes, fail);
   }, []);
   useEffect(load, [load]);
 
   async function create(e: FormEvent) {
     e.preventDefault();
+    setError(null);
     try {
       const quiz = await api.post<{ id: string }>('/api/quizzes', { title: newTitle.trim() });
       navigate(`/teacher/quiz/${quiz.id}`);
@@ -35,6 +37,7 @@ export function QuizListPage() {
   }
 
   async function duplicate(id: string) {
+    setError(null);
     try {
       await api.post(`/api/quizzes/${id}/duplicate`);
       load();
@@ -46,6 +49,7 @@ export function QuizListPage() {
   async function confirmDelete() {
     const quiz = pendingDelete!;
     setPendingDelete(null);
+    setError(null);
     try {
       await api.del(`/api/quizzes/${quiz.id}`);
       setQuizzes((list) => list?.filter((q) => q.id !== quiz.id) ?? null);
@@ -55,6 +59,7 @@ export function QuizListPage() {
   }
 
   async function host(id: string) {
+    setError(null);
     try {
       const { sessionId } = await api.post<{ sessionId: string; pin: string }>('/api/sessions', { quizId: id });
       navigate(`/teacher/session/${sessionId}`);
