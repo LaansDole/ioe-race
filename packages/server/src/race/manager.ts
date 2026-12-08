@@ -195,6 +195,11 @@ export class SessionManager {
       s.race.order.map((id) => s.race.players[id].nickname),
     );
     if (!checked.ok) return checked;
+    // A kick is a ban for this race: the same name does not walk back in.
+    const wanted = checked.nickname.toLowerCase();
+    if (this.deps.repo.listPlayers(s.id).some((p) => p.kicked && p.nickname.toLowerCase() === wanted)) {
+      return fail('kicked');
+    }
     if (s.race.order.length >= MAX_PLAYERS) return fail('session_full');
     const id = newId();
     const playerToken = randomBytes(24).toString('base64url');

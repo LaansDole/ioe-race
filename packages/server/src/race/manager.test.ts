@@ -192,3 +192,15 @@ it('A17: an answer after the question deadline is the timeout itself, not graded
   expect(h.to(rooms.player(ids[0]), 'question')).toHaveLength(2);
   expect(h.manager.get(sessionId)!.race.players[ids[0]]).toMatchObject({ barrier: 0, penalties: 1 });
 });
+
+it('A18: a kicked nickname cannot rejoin that session', () => {
+  const h = createHarness();
+  const { sessionId, pin } = h.host(h.seed());
+  const minh = h.join(pin, 'Minh');
+  expect(h.manager.hostKick(sessionId, minh.playerId)).toEqual({ ok: true });
+  expect(h.manager.join(pin, 'Minh')).toEqual({ ok: false, error: 'kicked' });
+  expect(h.manager.join(pin, '  mINH ')).toEqual({ ok: false, error: 'kicked' });
+  expect(h.manager.join(pin, 'Lan').ok).toBe(true);
+  // The ban is for that race only.
+  expect(h.manager.join(h.host(h.seed()).pin, 'Minh').ok).toBe(true);
+});
