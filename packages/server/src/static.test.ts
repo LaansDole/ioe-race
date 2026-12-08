@@ -76,4 +76,15 @@ describe('serving the built client', () => {
     expect((await fetch(`${t.url}/assets/missing.js`, { method: 'HEAD' })).status).toBe(404);
     expect((await fetch(`${t.url}/api/unknown`, { method: 'HEAD' })).status).toBe(404);
   });
+  it('A15: every response forbids framing and content sniffing and sends no referrer', async () => {
+    for (const [method, path] of [['GET', '/'], ['GET', '/play'], ['GET', '/assets/app.js'], ['GET', '/api/auth/me'],
+      ['GET', '/api/quizzes'], ['GET', '/nope.png'], ['POST', '/api/auth/login']]) {
+      const res = await fetch(t.url + path, { method });
+      const where = `${method} ${path} ${res.status}`;
+      expect(res.headers.get('x-frame-options'), where).toBe('DENY');
+      expect(res.headers.get('content-security-policy'), where).toBe("frame-ancestors 'none'");
+      expect(res.headers.get('x-content-type-options'), where).toBe('nosniff');
+      expect(res.headers.get('referrer-policy'), where).toBe('no-referrer');
+    }
+  });
 });

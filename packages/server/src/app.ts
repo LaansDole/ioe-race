@@ -71,6 +71,16 @@ export async function createApp(config: AppConfig): Promise<App> {
 
   await fastify.register(fastifyCookie);
 
+  // On everything, the built client included: no page of this app may be framed by another origin on the LAN.
+  fastify.addHook('onSend', async (_request, reply) => {
+    reply.headers({
+      'x-frame-options': 'DENY',
+      'content-security-policy': "frame-ancestors 'none'",
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'no-referrer',
+    });
+  });
+
   // Every error leaves as { error: code }, never Fastify's default shape.
   fastify.setErrorHandler((error: FastifyError, _request, reply) => {
     const status = error.statusCode ?? 500;
