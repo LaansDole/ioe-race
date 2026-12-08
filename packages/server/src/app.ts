@@ -11,6 +11,7 @@ import { createSessionRepo } from './db/sessionRepo';
 import { createTeacherRepo, type TeacherRepo } from './db/teacherRepo';
 import { SessionManager } from './race/manager';
 import { registerSessionRoutes } from './race/routes';
+import { attachSockets } from './race/sockets';
 
 export interface AppDeps {
   config: AppConfig;
@@ -78,6 +79,7 @@ export async function createApp(config: AppConfig): Promise<App> {
   registerAuthRoutes(fastify, deps);
   registerQuizRoutes(fastify, deps);
   registerSessionRoutes(fastify, deps);
+  attachSockets(io, deps);
   sessions.restore();
 
   return {
