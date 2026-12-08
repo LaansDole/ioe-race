@@ -173,10 +173,11 @@
   padding-inline: calc(0.8 * var(--u));
 }
 
-/* 2.8u with four cars per row down to 2u with ten, so a short name still fits the cell. */
+/* The projector's 2.8u minimum type is a floor, not a target: nicknames are never
+   scaled below it (Nickname Rule) — long names truncate by width instead. */
 .lobby-car .plate-number,
 .lobby-car .plate-name {
-  font-size: calc((3.4 - 0.14 * var(--cols)) * var(--u));
+  font-size: calc(max(2.8, 3.4 - 0.14 * var(--cols)) * var(--u));
 }
 
 @keyframes drive-in {
@@ -235,6 +236,12 @@
   padding: calc(2 * var(--u)) calc(3 * var(--u)) calc(8 * var(--u));
 }
 
+/* 25-40 cars: the lanes are the scarce resource, so furniture rows shrink to
+   give each number plate its committed floor (Density Step Rule). */
+.race-track-region[data-density='compact'] {
+  padding-bottom: calc(2 * var(--u));
+}
+
 .race-paused {
   position: absolute;
   inset: 0;
@@ -264,6 +271,10 @@
   display: grid;
   grid-template: calc(5 * var(--u)) minmax(0, 1fr) calc(4 * var(--u)) / minmax(0, 1fr);
   min-height: 0;
+}
+
+.track[data-density='compact'] {
+  grid-template-rows: calc(3.5 * var(--u)) minmax(0, 1fr) calc(4 * var(--u));
 }
 
 .track-numbers {
@@ -355,6 +366,23 @@
   border-radius: var(--r-full);
   font-size: calc(2.8 * var(--u));
   line-height: 1.3;
+}
+
+/* 25-40 cars: the SVG roof roundel is removed (not shrunk below the floor); an
+   HTML plate carries the same number on the roof at no less than 1.5u. */
+.track[data-density='compact'] .car-roundel,
+.track[data-density='compact'] .car-number {
+  display: none;
+}
+
+.track[data-density='compact'] .track-car-number {
+  position: absolute;
+  /* Centre of the car: the 0.8u lead-in plus half the car's 0.8-pitch width. */
+  left: calc(0.8 * var(--u) + 100% / (var(--n) + 1) * 0.4);
+  transform: translateX(-50%);
+  padding: 0 calc(0.35 * var(--u));
+  border: 1px solid var(--ink);
+  font-size: calc(1.5 * var(--u));
 }
 
 /* Nickname Rule: Be Vietnam Pro 600, truncated, never uppercased. */

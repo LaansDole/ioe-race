@@ -47,10 +47,11 @@ export function ScreenLobby({ session, players }: { session: SessionInfo; player
       {players.length === 0 ? (
         <p className="lobby-waiting t-title">{t('screen.waiting')}</p>
       ) : (
-        // Fewer parked cars per row with few players so plates stay readable; 50 cars still fit in five rows.
+        // Columns step with the player count, but plate type never falls under the
+        // projector's 2.8u floor (screen.css clamps it); 50 cars still fit in seven rows.
         <div
           className="lobby-cars"
-          style={{ '--cols': count <= 12 ? 4 : count <= 24 ? 6 : count <= 40 ? 8 : 10 } as CSSProperties}
+          style={{ '--cols': count <= 12 ? 4 : count <= 24 ? 6 : 8 } as CSSProperties}
         >
           {players.map((p) => (
             <div key={p.id} className="lobby-car" data-testid={`screen-lobby-car-${carIdentity(p.carIndex).number}`}>

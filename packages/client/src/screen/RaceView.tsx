@@ -6,7 +6,7 @@ import { Chequer, GateBands } from '../ui/Chequer';
 import { FixedDigits } from '../ui/FixedDigits';
 import { formatClock } from '../ui/format';
 import { Plate } from '../ui/Plate';
-import { carX, trackLayout } from './trackLayout';
+import { carX, density as trackDensity, trackLayout } from './trackLayout';
 import { useFlip } from './useFlip';
 
 export function RaceView({
@@ -45,7 +45,9 @@ export function RaceView({
           <FixedDigits className="t-numeral" value={session.pin} />
         </div>
       </header>
-      <div className="race-track-region">
+      {/* data-density lets CSS give furniture rows back to the lanes at 25-40 cars
+          (Density Step Rule): the surface is the scarce resource there. */}
+      <div className="race-track-region" data-density={trackDensity(players.length)}>
         <RaceTrack players={players} barrierCount={session.barrierCount} />
         {paused && (
           <div className="race-paused" data-testid="screen-paused">
@@ -99,7 +101,7 @@ export function RaceTrack({ players, barrierCount }: { players: PlayerProgress[]
               style={{ '--x': carX(p.barrier, barrierCount), '--lane': layout.laneOf[p.id] } as CSSProperties}
             >
               <CarSvg carIndex={p.carIndex} view="top" hollow={!p.connected} />
-              {layout.density !== 'compact' && <span className="track-car-number t-numeral">{number}</span>}
+              <span className="track-car-number t-numeral">{number}</span>
               {layout.density === 'name' && <span className="track-car-name">{p.nickname}</span>}
             </div>
           );
