@@ -1,0 +1,58 @@
+/* Field Rule: yellow floods the whole page; the paper card owns the reading. */
+.login {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--sp-6) var(--sp-4);
+  overflow: hidden;
+  background: var(--livery-yellow);
+}
+
+/* The stripe cut, once per screen, at the one slant. */
+.login::before {
+  content: '';
+  position: absolute;
+  inset-block: -10%;
+  left: 62%;
+  width: 16vw;
+  background: var(--livery-yellow-deep);
+  transform: skewX(var(--slant));
+}
+
+.login-column {
+  position: relative;
+  display: grid;
+  gap: var(--sp-3);
+  width: min(400px, 100%);
+}
+
+.login-lang {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.login-card {
+  display: grid;
+  gap: var(--sp-6);
+  min-height: 120px;
+  padding: var(--sp-8) var(--sp-6);
+  background: var(--paper);
+  border: var(--keyline);
+  border-radius: var(--r-card);
+}
+
+.login-form {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.login-intro {
+  color: var(--ink-2);
+}
+
+.login-submit {
+  width: 100%;
+  margin-top: var(--sp-2);
+  font-size: 1.375rem;
+}

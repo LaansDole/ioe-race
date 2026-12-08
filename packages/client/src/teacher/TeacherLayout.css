@@ -1,0 +1,98 @@
+.console {
+  min-height: 100dvh;
+  background: var(--concrete);
+}
+
+.console-bar {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.console-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  max-width: 1120px;
+  height: 64px;
+  margin-inline: auto;
+  padding-inline: var(--sp-6);
+}
+
+.console-name {
+  white-space: nowrap;
+}
+
+.console-nav {
+  display: flex;
+  flex: 1;
+  gap: var(--sp-6);
+  margin-left: var(--sp-6);
+}
+
+.console-nav a {
+  padding-block: var(--sp-2);
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.console-nav a:hover {
+  color: var(--ink);
+}
+
+.console-nav a[aria-current='page'] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+.console-main {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: var(--sp-8) var(--sp-6);
+}
+
+/* Shared by console pages. */
+.panel {
+  padding: var(--sp-6);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+
+.prose {
+  max-width: 65ch;
+  color: var(--ink-2);
+}
+
+.form-error {
+  color: var(--penalty-red);
+  font-weight: 600;
+}
+
+.lang-switch {
+  display: flex;
+  gap: var(--sp-1);
+}
+
+.lang-switch .btn {
+  height: 36px;
+  padding: 0 var(--sp-3);
+  font-size: 0.875rem;
+}
+
+/* Mark, Not Hue: the current language is inverted, not tinted. */
+.lang-switch .btn[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
