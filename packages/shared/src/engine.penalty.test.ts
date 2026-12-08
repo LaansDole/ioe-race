@@ -116,6 +116,18 @@ describe('engine: timers and limits', () => {
     expect((events[1] as any).question.id).toBe('q0b0');
     expect(tick(state, 30_250, rng)).toEqual([]);
   });
+  it('a straggler answer right after a timeout is rate limited against the re-issued twin', () => {
+    const state = started(makeQuiz(5, 0));
+    tick(state, 30_000, rng); // no backups: the same primary id is re-issued
+    const q = currentQuestion(state, 'p1')!.question;
+    expect(submitAnswer(state, 'p1', q.id, correctAnswer(q), 30_100, rng)).toEqual({
+      ok: false,
+      error: 'rate_limited',
+    });
+    expect(state.players.p1.penalties).toBe(1);
+    expect(submitAnswer(state, 'p1', q.id, correctAnswer(q), 30_500, rng).ok).toBe(true);
+    expect(state.players.p1.barrier).toBe(1);
+  });
 
   it('a second submission within 500 ms is rate limited; at 500 ms it is accepted', () => {
     const state = started();

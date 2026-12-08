@@ -204,6 +204,10 @@ function resolve(
     player.penalties += 1;
     player.wrongAtBarrier += 1;
   }
+  // A timeout does not go through submitAnswer, so set the rate-limit anchor here:
+  // without it a straggler answer just past the deadline is graded against the
+  // re-issued twin of the same question.
+  if (timedOut) player.lastAnswerAtMs = now;
   const events: EngineEvent[] = [
     {
       kind: 'result',
