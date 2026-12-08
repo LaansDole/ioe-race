@@ -100,8 +100,8 @@ describe('ImportPage', () => {
     expect(await screen.findByText('Không đọc được tệp này. Chọn tệp khác, hoặc dán nội dung vào ô bên dưới.')).toBeInTheDocument();
     expect(input.value).toBe('');
 
-    await user.upload(input, new File(['type\tprompt'], 'quiz.csv', { type: 'text/csv' }));
-    expect(await screen.findByDisplayValue('type\tprompt')).toBeInTheDocument();
+    await user.upload(input, new File(['type,prompt'], 'quiz.csv', { type: 'text/csv' }));
+    expect(await screen.findByDisplayValue('type,prompt')).toBeInTheDocument();
     expect(screen.queryByText('Không đọc được tệp này. Chọn tệp khác, hoặc dán nội dung vào ô bên dưới.')).toBeNull();
     expect(input.value).toBe('');
   });
