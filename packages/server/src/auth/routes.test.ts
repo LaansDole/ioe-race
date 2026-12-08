@@ -235,4 +235,21 @@ describe('auth routes', () => {
     expect(String(login.headers['set-cookie'])).toMatch(/Max-Age=604800/);
   });
 
+  it('A16: setup through a forwarding proxy is refused unless every hop is this machine', async () => {
+    const viaProxy = (forwarded: string) =>
+      app.fastify.inject({
+        method: 'POST',
+        url: '/api/auth/setup',
+        payload: { name: 'Thầy Hùng', password: 'secret12' },
+        headers: { 'x-forwarded-for': forwarded },
+      });
+    // The request itself arrives from the proxy on loopback; the header names who it was for.
+    for (const forwarded of ['192.168.1.50', '127.0.0.1, 192.168.1.50', '192.168.1.50, ::1', 'unknown', '']) {
+      const res = await viaProxy(forwarded);
+      expect(res.statusCode, forwarded).toBe(403);
+      expect(res.json()).toEqual({ error: 'forbidden_remote' });
+    }
+    expect(await me()).toMatchObject({ setupRequired: true });
+    expect((await viaProxy('::1')).statusCode).toBe(200);
+  });
 });

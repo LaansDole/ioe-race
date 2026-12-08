@@ -9,11 +9,14 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    // Listen on the LAN too, so a phone can open the dev build during development.
-    host: true,
+    // This machine only. Through the proxy every request reaches the API from loopback, so a
+    // LAN-wide dev server would share one login lockout among all devices. VEDICH_DEV_LAN=1 opens
+    // it for a phone on the same network.
+    host: process.env.VEDICH_DEV_LAN === '1' ? true : 'localhost',
     proxy: {
-      '/api': server,
-      '/socket.io': { target: server, ws: true },
+      // xfwd adds x-forwarded-for; the setup route refuses a request forwarded for another device.
+      '/api': { target: server, xfwd: true },
+      '/socket.io': { target: server, ws: true, xfwd: true },
     },
   },
   build: { outDir: 'dist', emptyOutDir: true },

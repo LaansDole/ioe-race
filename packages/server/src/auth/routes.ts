@@ -68,7 +68,12 @@ export function registerAuthRoutes(fastify: FastifyInstance, deps: AppDeps): voi
   fastify.post('/api/auth/setup', async (request, reply) => {
     // First run is a race for the only teacher account, and every student is on
     // this LAN: only the machine running the server may claim it.
-    if (!isLocalAddress(request.ip)) {
+    // Behind a forwarding proxy (the Vite dev server) request.ip is the proxy on loopback:
+    // every hop it reports must be this machine too. A direct remote caller cannot gain
+    // anything by sending the header, because request.ip is still checked.
+    const forwarded = request.headers['x-forwarded-for'];
+    const hops = forwarded === undefined ? [] : String(forwarded).split(',');
+    if (!isLocalAddress(request.ip) || !hops.every((hop) => isLocalAddress(hop.trim()))) {
       return reply.code(403).send({ error: 'forbidden_remote' });
     }
     const body = setupBody.safeParse(request.body);

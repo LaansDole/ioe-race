@@ -93,7 +93,7 @@ Nếu có dòng sai, trang nhập liệt kê số dòng (không tính dòng tiê
 
 | Lệnh | Việc làm |
 | --- | --- |
-| `pnpm dev` | máy chủ (cổng 3000, tự khởi động lại) và Vite (cổng 5173, tải lại nóng); mở `http://localhost:5173` |
+| `pnpm dev` | máy chủ (cổng 3000, tự khởi động lại) và Vite (cổng 5173, tải lại nóng); mở `http://localhost:5173`. Vite chỉ nghe trên máy này; đặt `VEDICH_DEV_LAN=1` để điện thoại trong cùng mạng mở được bản dev (tài khoản giáo viên vẫn chỉ tạo được từ máy này) |
 | `pnpm test` | toàn bộ unit test và component test (Vitest) |
 | `pnpm typecheck` | kiểm tra kiểu TypeScript cho mọi package và cho E2E |
 | `pnpm e2e` | test đầu-cuối bằng Playwright; lần đầu chạy `pnpm exec playwright install chromium`. Tự khởi động máy chủ ở cổng 3100 với cơ sở dữ liệu riêng `data/e2e.db`; bài đo độ mượt của máy chiếu mở một cửa sổ trình duyệt thật |
@@ -175,7 +175,7 @@ Paste CSV or TSV (copied straight from Excel or Google Sheets) or Về Đích JS
 
 | Command | What it does |
 | --- | --- |
-| `pnpm dev` | server on port 3000 with restart on change, Vite on port 5173 with hot reload; open `http://localhost:5173` |
+| `pnpm dev` | server on port 3000 with restart on change, Vite on port 5173 with hot reload; open `http://localhost:5173`. Vite listens on this machine only; set `VEDICH_DEV_LAN=1` to let a phone on the same network open the dev build (the teacher account can still only be created from this machine) |
 | `pnpm test` | all unit and component tests (Vitest) |
 | `pnpm typecheck` | TypeScript checks for every package and the E2E suite |
 | `pnpm e2e` | Playwright end-to-end tests; run `pnpm exec playwright install chromium` once first. Starts its own server on port 3100 with a separate `data/e2e.db`; the projector smoothness test opens one real browser window |
