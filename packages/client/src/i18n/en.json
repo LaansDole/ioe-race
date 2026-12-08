@@ -115,6 +115,7 @@
     "mc_options_count": "Give a multiple-choice question 2 to 4 options.",
     "mc_empty_option": "Fill in every option.",
     "mc_no_answer": "Mark the correct option.",
+    "mc_duplicate_option": "Two options share an id. Delete one option and add it again.",
     "fill_no_answer": "Enter at least one accepted answer.",
     "order_too_short": "Enter a correct order with at least 2 chips.",
     "order_mismatch": "Use the same chips in every accepted order.",

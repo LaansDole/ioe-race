@@ -124,3 +124,22 @@ describe('quizRepo', () => {
     expect(repo.get(copy.id)!.questions).toHaveLength(10);
   });
 });
+
+describe('review A4: option ids on import', () => {
+  it('gives every option its own id even when the input repeats one; the answer follows the first match', () => {
+    const repo = createQuizRepo(openDb(':memory:'), () => 1);
+    const quiz = repo.createFromInput({
+      title: 'Dupes',
+      settings: { raceLimitS: 600, penaltyS: 5, barrierCount: null },
+      questions: [{
+        barrierIndex: 0, isBackup: false, type: 'mc', prompt: 'Pick', timerS: 30, mediaPath: null,
+        options: [{ id: 'x', text: 'one' }, { id: 'x', text: 'two' }, { id: '', text: 'three' }],
+        answer: { type: 'mc', optionId: 'x' },
+      }],
+    });
+    const q = quiz.questions[0];
+    expect(new Set(q.options.map((o) => o.id)).size).toBe(3);
+    expect(q.options.every((o) => o.id !== '')).toBe(true);
+    expect(q.answer).toEqual({ type: 'mc', optionId: q.options[0].id });
+  });
+});

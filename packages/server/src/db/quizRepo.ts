@@ -63,10 +63,13 @@ function toQuestion(r: QuestionRow): Question {
 
 /** New ids for the question and its options; an mc answer follows its option to the new id. */
 function withFreshIds(q: QuizInput['questions'][number]): Question {
-  const newOptionId = new Map(q.options.map((o) => [o.id, newId()]));
-  const options = q.options.map((o) => ({ id: newOptionId.get(o.id)!, text: o.text }));
+  // By position, not by old id: input may repeat an option id, and each option still needs its own.
+  const options = q.options.map((o) => ({ id: newId(), text: o.text }));
+  const key = q.answer.type === 'mc' ? q.answer.optionId : null;
   const answer: Question['answer'] =
-    q.answer.type === 'mc' ? { type: 'mc', optionId: newOptionId.get(q.answer.optionId) ?? '' } : q.answer;
+    q.answer.type === 'mc'
+      ? { type: 'mc', optionId: options[q.options.findIndex((o) => o.id === key)]?.id ?? '' }
+      : q.answer;
   return { ...q, id: newId(), options, answer };
 }
 

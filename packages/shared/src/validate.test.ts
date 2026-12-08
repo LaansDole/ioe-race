@@ -95,3 +95,31 @@ describe('validateQuizForHosting', () => {
     ]);
   });
 });
+
+describe('validateQuizForHosting: review round 2', () => {
+  const mcAt = (quiz: { questions: Question[] }) => quiz.questions.find((q) => q.type === 'mc')!;
+
+  it('A4: duplicate or empty mc option ids are an error', () => {
+    const dup = makeQuiz(5, 1);
+    const q = mcAt(dup);
+    q.options[1] = { ...q.options[1], id: q.options[0].id };
+    expect(validateQuizForHosting(dup).errors).toContainEqual({
+      code: 'mc_duplicate_option', barrierIndex: q.barrierIndex, questionId: q.id,
+    });
+    const empty = makeQuiz(5, 1);
+    mcAt(empty).options[0].id = '';
+    expect(codes(validateQuizForHosting(empty).errors)).toContain('mc_duplicate_option');
+    expect(codes(validateQuizForHosting(makeQuiz(5, 1)).errors)).not.toContain('mc_duplicate_option');
+  });
+
+  it('A1: an accepted answer that normalises to nothing is no answer; quote style is not an order mismatch', () => {
+    const quiz = makeQuiz(5, 1);
+    const fill = quiz.questions.find((q) => q.type === 'fill')!;
+    fill.answer = { type: 'fill', accepted: ['...'] };
+    expect(codes(validateQuizForHosting(quiz).errors)).toEqual(['fill_no_answer']);
+    const ok = makeQuiz(5, 1);
+    const order = ok.questions.find((q) => q.type === 'order')!;
+    order.answer = { type: 'order', orders: [['I', 'don\u2019t', 'know'], ['know', 'I', "don't"]] };
+    expect(validateQuizForHosting(ok).errors).toEqual([]);
+  });
+});

@@ -1,7 +1,8 @@
+import { normalizeText } from './grading';
 import type { Issue, Question, QuizSettings } from './types';
 
 function sameMultiset(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && [...a].sort().join('\u0000') === [...b].sort().join('\u0000');
+  return a.length === b.length && a.map(normalizeText).sort().join('\u0000') === b.map(normalizeText).sort().join('\u0000');
 }
 
 function questionIssues(q: Question): Issue[] {
@@ -17,12 +18,14 @@ function questionIssues(q: Question): Issue[] {
       if (q.options.length >= 2 && !q.options.some((o) => o.id === key)) {
         issues.push({ code: 'mc_no_answer', ...at });
       }
+      const ids = q.options.map((o) => o.id);
+      if (ids.includes('') || new Set(ids).size !== ids.length) issues.push({ code: 'mc_duplicate_option', ...at });
       break;
     }
     case 'tf':
       break;
     case 'fill':
-      if (!q.answer.accepted.some((a) => a.trim() !== '')) issues.push({ code: 'fill_no_answer', ...at });
+      if (!q.answer.accepted.some((a) => normalizeText(a) !== '')) issues.push({ code: 'fill_no_answer', ...at });
       break;
     case 'order': {
       const orders = q.answer.orders;

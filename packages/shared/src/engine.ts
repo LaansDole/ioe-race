@@ -8,7 +8,13 @@ export const POINTS_FLOOR = 10;
 export const RATE_LIMIT_MS = 500;
 
 export type EndReason = 'allFinished' | 'timeLimit' | 'teacher';
-export type SubmitError = 'not_running' | 'unknown_player' | 'finished' | 'stale_question' | 'rate_limited';
+export type SubmitError =
+  | 'not_running'
+  | 'unknown_player'
+  | 'finished'
+  | 'stale_question'
+  | 'rate_limited'
+  | 'expired';
 
 export interface PlayerState {
   id: string;
@@ -246,7 +252,10 @@ export function submitAnswer(
   answer: AnswerInput,
   now: number,
   rng: () => number,
-): { ok: true; events: EngineEvent[] } | { ok: false; error: SubmitError } {
+):
+  | { ok: true; events: EngineEvent[] }
+  /** `events` only with 'expired': the timeout that was applied instead of grading. */
+  | { ok: false; error: SubmitError; events?: EngineEvent[] } {
   if (state.status !== 'running') return { ok: false, error: 'not_running' };
   const player = state.players[playerId];
   if (!player) return { ok: false, error: 'unknown_player' };
@@ -255,8 +264,12 @@ export function submitAnswer(
   if (player.lastAnswerAtMs !== null && now - player.lastAnswerAtMs < RATE_LIMIT_MS) {
     return { ok: false, error: 'rate_limited' };
   }
-  player.lastAnswerAtMs = now;
   const q = state.questions.find((x) => x.id === questionId)!;
+  // No grace between the deadline and the next tick: a late answer is the timeout itself.
+  if (player.questionDeadlineMs !== null && now >= player.questionDeadlineMs) {
+    return { ok: false, error: 'expired', events: resolve(state, player, q, false, null, true, now, rng) };
+  }
+  player.lastAnswerAtMs = now;
   return { ok: true, events: resolve(state, player, q, grade(q.answer, answer), answer, false, now, rng) };
 }
 

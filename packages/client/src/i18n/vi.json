@@ -115,6 +115,7 @@
     "mc_options_count": "Trắc nghiệm cần từ 2 đến 4 phương án.",
     "mc_empty_option": "Điền nội dung cho mọi phương án.",
     "mc_no_answer": "Chọn đáp án đúng.",
+    "mc_duplicate_option": "Hai phương án bị trùng mã. Xóa một phương án rồi thêm lại.",
     "fill_no_answer": "Nhập ít nhất một đáp án được chấp nhận.",
     "order_too_short": "Nhập thứ tự đúng có ít nhất 2 mảnh.",
     "order_mismatch": "Mọi thứ tự được chấp nhận phải dùng cùng các mảnh.",

@@ -21,7 +21,7 @@ const vars = (s: string) => [...s.matchAll(/{{\s*(\w+)\s*}}/g)].map((m) => m[1])
 const ISSUE_CODES = [
   'too_few_barriers', 'too_many_barriers', 'barrier_gap', 'too_many_backups', 'empty_prompt', 'timer_range',
   'mc_options_count', 'mc_empty_option', 'mc_no_answer', 'fill_no_answer', 'order_too_short', 'order_mismatch',
-  'race_limit_range', 'penalty_range', 'barrier_count_range', 'no_backups',
+  'race_limit_range', 'penalty_range', 'barrier_count_range', 'no_backups', 'mc_duplicate_option',
 ];
 const IMPORT_CODES = [
   'empty', 'missing_column', 'bad_type', 'empty_prompt', 'bad_options', 'bad_answer', 'bad_timer',

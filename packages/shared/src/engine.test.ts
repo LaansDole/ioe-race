@@ -139,3 +139,25 @@ describe('engine: answering correctly', () => {
     expect(events[0]).toMatchObject({ kind: 'question', playerId: 'late', deadlineMs: 90_000 });
   });
 });
+
+describe('engine: answers after the question deadline (review A17)', () => {
+  it('a correct answer at or after the deadline is a timeout, with no grace until the next tick', () => {
+    const state = started(5, ['p1']);
+    const { question, deadlineMs } = currentQuestion(state, 'p1')!;
+    const r = submitAnswer(state, 'p1', question.id, correctAnswer(question), deadlineMs, rng);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error).toBe('expired');
+    expect(r.events?.[0]).toMatchObject({ kind: 'result', correct: false, timedOut: true, answer: null, atMs: deadlineMs });
+    expect(r.events?.[1]).toMatchObject({ kind: 'question', playerId: 'p1' });
+    expect(state.players.p1).toMatchObject({ barrier: 0, penalties: 1, points: 0 });
+  });
+
+  it('one millisecond before the deadline still counts', () => {
+    const state = started(5, ['p1']);
+    const { question, deadlineMs } = currentQuestion(state, 'p1')!;
+    const r = submitAnswer(state, 'p1', question.id, correctAnswer(question), deadlineMs - 1, rng);
+    expect(r.ok).toBe(true);
+    expect(state.players.p1.barrier).toBe(1);
+  });
+});
