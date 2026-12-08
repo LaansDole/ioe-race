@@ -101,8 +101,10 @@ export async function hostQuiz(page: Page, quizId: string): Promise<{ sessionId:
   await page.getByTestId(`quiz-host-${quizId}`).click();
   await page.waitForURL(/\/teacher\/session\/[^/?#]+$/);
   const sessionId = new URL(page.url()).pathname.split('/').pop()!;
-  const pin = (await page.getByTestId('host-pin').innerText()).replace(/\D/g, '');
-  expect(pin).toMatch(/^\d{6}$/);
+  // FixedDigits renders the value twice: once for screen readers, once as fixed-width cells.
+  const digits = (await page.getByTestId('host-pin').innerText()).replace(/\D/g, '');
+  expect(digits).toMatch(/^(\d{6})\1?$/);
+  const pin = digits.slice(0, 6);
   return { sessionId, pin };
 }
 
@@ -174,7 +176,7 @@ function escapeRegExp(s: string): string {
  * exported answer key matched by prompt text. Waits first for the previous
  * question (if any) to be replaced and for the server's 500 ms answer gap.
  * Returns once the phone shows `play-feedback` with the expected verdict (or, after the
- * last barrier, `play-finished`), with the answered question id.
+ * last barrier, `play-finished` or `play-final`), with the answered question id.
  */
 export async function answerCurrent(page: Page, key: QuizInput, { correct }: { correct: boolean }): Promise<string> {
   const question = page.getByTestId('play-question');
@@ -219,8 +221,14 @@ export async function answerCurrent(page: Page, key: QuizInput, { correct }: { c
   }
   await page.getByTestId('play-submit').click();
   lastAnswer.set(page, { questionId, at: Date.now() });
+  // Feedback stays up for 2 s, so the previous answer's can still be showing. This answer's
+  // verdict is the one on screen once the server has replaced the question (or the race is over).
   const feedback = page.getByTestId('play-feedback');
-  await expect(feedback.or(page.getByTestId('play-finished'))).toBeVisible();
-  if (await feedback.isVisible()) await expect(feedback).toHaveAttribute('data-correct', String(correct));
+  const finished = page.getByTestId('play-finished').or(page.getByTestId('play-final'));
+  await expect(async () => {
+    if (await finished.isVisible()) return;
+    await expect(question).not.toHaveAttribute('data-question-id', questionId, { timeout: 1 });
+    await expect(feedback).toHaveAttribute('data-correct', String(correct), { timeout: 1 });
+  }).toPass({ timeout: 10_000 });
   return questionId;
 }
