@@ -1,0 +1,91 @@
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { AnswerInput } from '@ioe-race/shared';
+import { feedbackVisible, gateOpen, questionRemainingMs, type PlayerState } from '../race/playerStore';
+import { raceRemainingMs, useClock, useNow } from '../race/useClock';
+import { Button } from '../ui/Button';
+import { promptParts } from './answerDraft';
+import { FillAnswer, McAnswer, OrderAnswer, TfAnswer } from './answers';
+import { BoomGate, HudBar, MiniTrack, TimerBar } from './RaceHud';
+import './play.css';
+
+const ANSWERS = { mc: McAnswer, tf: TfAnswer, fill: FillAnswer, order: OrderAnswer } as const;
+
+export interface QuestionScreenProps {
+  state: PlayerState;
+  onAnswer(questionId: string, answer: AnswerInput): Promise<boolean>;
+}
+
+export function QuestionScreen({ state, onAnswer }: QuestionScreenProps) {
+  const { t } = useTranslation();
+  const now = useNow();
+  const elapsed = useClock(state.clock);
+  const { question: msg, session, player, feedback } = state;
+  if (!msg || !session || !player) return null;
+  const showFeedback = feedbackVisible(feedback, now);
+  const penaltyS = showFeedback && feedback && !feedback.correct && feedback.penaltyS > 0 ? feedback.penaltyS : null;
+
+  return (
+    <section className="question-screen">
+      <HudBar
+        player={player}
+        barrier={state.barrier}
+        barrierCount={session.barrierCount}
+        raceRemainingMs={raceRemainingMs(session.raceLimitS, elapsed)}
+        penaltyS={penaltyS}
+      />
+      <MiniTrack barrier={state.barrier} barrierCount={session.barrierCount} carIndex={player.carIndex} />
+      <TimerBar
+        key={msg.question.id}
+        questionId={msg.question.id}
+        remainingMs={questionRemainingMs(state, elapsed)}
+        timerS={msg.question.timerS}
+        paused={state.paused}
+      />
+      <BoomGate open={gateOpen(feedback, now)} />
+      {showFeedback && feedback && (
+        <p className="feedback" data-testid="play-feedback" data-correct={String(feedback.correct)} role="status">
+          {feedback.correct
+            ? t('play.feedback.correct', { points: feedback.gained })
+            : t(`play.feedback.${feedback.timedOut ? 'timeout' : 'wrong'}${feedback.penaltyS > 0 ? '' : 'NoPenalty'}`, {
+                s: feedback.penaltyS,
+              })}
+        </p>
+      )}
+      <QuestionCard key={msg.question.id} state={state} onAnswer={onAnswer} />
+    </section>
+  );
+}
+
+/** Remounts per question id, which resets the draft and the pending flag. */
+function QuestionCard({ state, onAnswer }: QuestionScreenProps) {
+  const { t } = useTranslation();
+  const q = state.question!.question;
+  const [draft, setDraft] = useState<AnswerInput | null>(null);
+  const [pending, setPending] = useState(false);
+  const Answer = ANSWERS[q.type];
+  // A card entering after a wrong answer or timeout slides in from the right; after a correct one it rises.
+  const enter = state.feedback && !state.feedback.correct ? 'backup' : 'next';
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!draft || pending) return;
+    setPending(true);
+    // On success the server's next `question` remounts this card, so pending is only reset on refusal.
+    if (!(await onAnswer(q.id, draft))) setPending(false);
+  }
+
+  return (
+    <form className="question-card" data-testid="play-question" data-question-id={q.id} data-type={q.type} data-enter={enter} onSubmit={submit}>
+      <p className="t-title" data-testid="play-prompt">
+        {promptParts(q.prompt).map((part, i) =>
+          part.kind === 'blank' ? <span key={i} className="blank" aria-hidden="true" /> : <span key={i}>{part.text}</span>,
+        )}
+      </p>
+      <Answer question={q} value={draft} onChange={setDraft} disabled={pending} />
+      <Button type="submit" variant="primary" data-testid="play-submit" disabled={!draft || pending}>
+        {t('play.submit')}
+      </Button>
+    </form>
+  );
+}

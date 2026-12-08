@@ -1,0 +1,440 @@
+/* Student phone screens. Tokens come from styles/tokens.css; flat fills only (No Fake Depth Rule). */
+
+.play {
+  min-height: 100dvh;
+  background: var(--livery-yellow);
+}
+
+/* --- Question screen: a fixed stack. Read in the top 40 %, tap in the bottom 60 % (Thumb Zone Rule). --- */
+
+.question-screen {
+  display: grid;
+  grid-template-rows: 56px 44px auto 28px 20px minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--livery-yellow);
+}
+
+.hud-bar {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-inline: var(--sp-4);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.hud-plate {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.hud-fact {
+  position: relative;
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: 2px;
+}
+
+.hud-fact .t-label {
+  font-size: 0.6875rem;
+}
+
+.penalty-tag {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  padding: 2px var(--sp-2);
+  background: var(--penalty-red);
+  border-radius: var(--r-plate);
+  color: var(--paper);
+  font-size: 1.125rem;
+  animation: stamp var(--dur-state) var(--ease-out);
+}
+
+@keyframes stamp {
+  from {
+    transform: scale(1.4);
+  }
+}
+
+/* --- Mini-track: own car on a rail of barrier ticks, positioned in whole pitches. --- */
+
+.minitrack {
+  grid-row: 2;
+  position: relative;
+  overflow: hidden;
+  background: var(--concrete);
+  border-bottom: var(--keyline);
+}
+
+.minitrack::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 8px;
+  height: 2px;
+  background: var(--ink);
+}
+
+.minitrack-tick {
+  position: absolute;
+  bottom: 8px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+/* Passed: green and struck through (Mark, Not Hue Rule: the strike carries it without the colour). */
+.minitrack-tick[data-state='passed'] {
+  background: var(--go-green);
+}
+
+.minitrack-tick[data-state='passed']::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: -4px;
+  width: 10px;
+  height: 2px;
+  background: var(--go-green);
+}
+
+/* Current: a small red-and-white post. */
+.minitrack-tick[data-state='current'] {
+  width: 8px;
+  height: 20px;
+  margin-left: -4px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+}
+
+.minitrack-tick[data-state='current']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 50%;
+  background: var(--gate-red);
+}
+
+.minitrack-chequer {
+  position: absolute;
+  right: 0;
+  bottom: 10px;
+  width: 16px;
+  height: 16px;
+  background: var(--paper);
+}
+
+.minitrack-chequer::before,
+.minitrack-chequer::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--ink);
+}
+
+.minitrack-chequer::after {
+  right: 0;
+  bottom: 0;
+}
+
+/* The wrapper is as wide as the strip, so a percentage translate is a fraction of the track. */
+.minitrack-car {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--x) / (var(--n) + 1) * 100%));
+  transition: transform var(--dur-drive) var(--ease-out);
+}
+
+/* Nose to the next gate when a pitch is longer than the car; otherwise parked at the gate just passed. */
+.minitrack-car .car {
+  position: absolute;
+  bottom: 9px;
+  left: max(0px, calc(100% / (var(--n) + 1) - 40px));
+  width: 38px;
+  height: 14px;
+}
+
+/* --- Question timer: one scaleX animation over the remaining time. --- */
+
+.timer {
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4) 0;
+}
+
+.timer-track {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  background: var(--livery-yellow-deep);
+  border-radius: var(--r-full);
+}
+
+.timer-fill {
+  height: 100%;
+  background: var(--ink);
+  border-radius: var(--r-full);
+  transform-origin: left;
+  animation: drain linear forwards;
+}
+
+@keyframes drain {
+  from {
+    transform: scaleX(var(--from));
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.timer .fixed-digits {
+  min-width: 2.2em;
+  text-align: right;
+}
+
+/* One line; its row is always there, so the card never jumps under the thumb. No colour flash. */
+.feedback {
+  grid-row: 4;
+  align-self: center;
+  padding-inline: var(--sp-4);
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Boom gate: lies on the top edge of the question card, hinged at its left end. --- */
+
+.gate-row {
+  grid-row: 5;
+  position: relative;
+  z-index: 1;
+  padding-inline: var(--sp-2);
+  transform: translateY(10px);
+}
+
+.gate {
+  position: relative;
+  height: 20px;
+  transform-origin: 10px center;
+  transition: transform var(--dur-gate) var(--ease-out);
+}
+
+.gate[data-open='true'] {
+  transform: rotate(-78deg);
+}
+
+.gate-bands {
+  display: flex;
+  gap: 14px;
+  height: 100%;
+  padding-left: 24px;
+  overflow: hidden;
+  background: var(--paper);
+  border: var(--keyline);
+  border-radius: var(--r-full);
+}
+
+.gate-bands i {
+  flex: none;
+  width: 14px;
+  background: var(--gate-red);
+  transform: skewX(-45deg);
+}
+
+.gate::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  background: var(--ink);
+  border-radius: var(--r-full);
+}
+
+/* --- Question card. --- */
+
+.question-card {
+  grid-row: 6;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-height: 0;
+  margin: 0 var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom));
+  padding: 20px var(--sp-4);
+  overflow-y: auto;
+  background: var(--paper);
+  border: var(--keyline);
+  border-radius: var(--r-card);
+}
+
+.question-card[data-enter='next'] {
+  animation: rise var(--dur-state) var(--ease-out);
+}
+
+.question-card[data-enter='backup'] {
+  animation: swap-in var(--dur-state) var(--ease-out);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes swap-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* A long prompt scrolls inside its own block; the answers and the action stay put. */
+.question-card [data-testid='play-prompt'] {
+  flex: 0 1 auto;
+  min-height: 2.8em;
+  max-height: 40%;
+  padding-top: var(--sp-1);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.blank {
+  display: inline-block;
+  width: 3ch;
+  border-bottom: 2px solid var(--ink);
+}
+
+.question-card .btn[data-testid='play-submit'] {
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  width: 100%;
+  margin-top: auto;
+}
+
+/* --- Answer options (multiple choice, true/false). --- */
+
+.answer-list {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.answer-option {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2);
+  background: var(--paper);
+  border: var(--keyline);
+  border-radius: var(--r-control);
+  cursor: pointer;
+  text-align: left;
+  transition: transform var(--dur-tap) var(--ease-out);
+}
+
+.answer-option:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.answer-key {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--concrete-2);
+  border-radius: var(--r-plate);
+}
+
+.answer-option .t-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.answer-option[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.answer-option[aria-pressed='true'] .answer-key {
+  background: var(--livery-yellow);
+  color: var(--ink);
+}
+
+/* --- Text answer. --- */
+
+.fill-input {
+  width: 100%;
+  height: 56px;
+  padding-inline: var(--sp-4);
+  background: var(--paper);
+  border: var(--keyline);
+  border-radius: var(--r-control);
+}
+
+/* --- Word order: rail above, tray below; a used tray slot stays as a ghost. --- */
+
+.order {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.order-rail,
+.order-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.order-rail {
+  align-items: center;
+  min-height: 56px;
+  padding-bottom: var(--sp-2);
+  border-bottom: 2px dashed var(--ink);
+}
+
+.order-hint {
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.chip {
+  min-width: 48px;
+  height: 44px;
+  padding-inline: var(--sp-3);
+  background: var(--paper);
+  border: var(--keyline);
+  border-radius: var(--r-control);
+  cursor: pointer;
+  transition: transform var(--dur-tap) var(--ease-out);
+}
+
+.chip:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.chip[data-used='true'] {
+  background: var(--concrete-2);
+  border-color: var(--concrete-2);
+  cursor: default;
+}
+
+.chip[data-used='true'] span {
+  visibility: hidden;
+}

@@ -183,5 +183,47 @@
     "not_paused": "Cuộc đua không ở trạng thái tạm dừng.",
     "already_ended": "Cuộc đua đã kết thúc.",
     "unknown_player": "Không tìm thấy người chơi này."
+  },
+  "join": {
+    "title": "Vào cuộc đua",
+    "pin": "Mã PIN",
+    "nickname": "Tên của bạn",
+    "nicknameHint": "Tối đa 16 ký tự",
+    "submit": "Vào đua",
+    "joining": "Đang vào..."
+  },
+  "play": {
+    "waiting": "Đã vào. Chờ giáo viên bắt đầu.",
+    "waitingHint": "Nhìn lên màn chiếu để tìm xe của bạn.",
+    "barrier": "Rào",
+    "raceClock": "Giờ đua",
+    "timer": "Còn {{s}} giây",
+    "submit": "Trả lời",
+    "tf": { "trueKey": "Đ", "falseKey": "S", "true": "Đúng", "false": "Sai" },
+    "fillLabel": "Câu trả lời",
+    "orderRail": "Câu của bạn",
+    "orderHint": "Chạm vào từ để xếp câu. Chạm lại để bỏ ra.",
+    "feedback": {
+      "correct": "+{{points}}",
+      "wrong": "Sai. +{{s}} giây. Câu dự phòng.",
+      "wrongNoPenalty": "Sai. Câu dự phòng.",
+      "timeout": "Hết giờ. +{{s}} giây. Câu dự phòng.",
+      "timeoutNoPenalty": "Hết giờ. Câu dự phòng."
+    },
+    "penaltyTag": "+{{s}}s",
+    "paused": "Cuộc đua tạm dừng",
+    "pausedHint": "Đồng hồ đã dừng. Chờ giáo viên.",
+    "offline": "Mất kết nối. Đang kết nối lại...",
+    "kicked": "Bạn đã được mời ra khỏi cuộc đua.",
+    "joinAnother": "Vào cuộc đua khác",
+    "finished": "Về đích",
+    "finishedHint": "Chờ các bạn khác về đích.",
+    "rank": "Hạng",
+    "totalTime": "Tổng thời gian",
+    "points": "Điểm",
+    "final": "Kết quả",
+    "finalRank": "Hạng của bạn",
+    "you": "Bạn",
+    "barriers": "{{n}}/{{total}} rào"
   }
 }

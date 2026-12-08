@@ -183,5 +183,47 @@
     "not_paused": "The race is not paused.",
     "already_ended": "The race has already ended.",
     "unknown_player": "That player was not found."
+  },
+  "join": {
+    "title": "Join the race",
+    "pin": "PIN",
+    "nickname": "Your nickname",
+    "nicknameHint": "Up to 16 characters",
+    "submit": "Join",
+    "joining": "Joining..."
+  },
+  "play": {
+    "waiting": "You are in. Wait for the teacher to start.",
+    "waitingHint": "Look at the projector to find your car.",
+    "barrier": "Barrier",
+    "raceClock": "Race time",
+    "timer": "{{s}} s left",
+    "submit": "Answer",
+    "tf": { "trueKey": "T", "falseKey": "F", "true": "True", "false": "False" },
+    "fillLabel": "Your answer",
+    "orderRail": "Your sentence",
+    "orderHint": "Tap the words to build the sentence. Tap again to take one out.",
+    "feedback": {
+      "correct": "+{{points}}",
+      "wrong": "Wrong. +{{s}} seconds. Backup question.",
+      "wrongNoPenalty": "Wrong. Backup question.",
+      "timeout": "Time is up. +{{s}} seconds. Backup question.",
+      "timeoutNoPenalty": "Time is up. Backup question."
+    },
+    "penaltyTag": "+{{s}}s",
+    "paused": "Race paused",
+    "pausedHint": "The clock is stopped. Wait for the teacher.",
+    "offline": "Connection lost. Reconnecting...",
+    "kicked": "You have been removed from the race.",
+    "joinAnother": "Join another race",
+    "finished": "Finished",
+    "finishedHint": "Wait for the others to finish.",
+    "rank": "Rank",
+    "totalTime": "Total time",
+    "points": "Points",
+    "final": "Results",
+    "finalRank": "Your rank",
+    "you": "You",
+    "barriers": "{{n}}/{{total}} barriers"
   }
 }
