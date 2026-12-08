@@ -4,3 +4,5 @@ dist/
 .env
 docs/superpowers/
 data/
+*.db-wal
+*.db-shm

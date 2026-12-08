@@ -9,7 +9,8 @@
     "typecheck": "pnpm -r typecheck",
     "bots": "pnpm --filter @ioe-race/server bots",
     "dev": "node scripts/dev.mjs",
-    "build": "pnpm --filter @ioe-race/client build"
+    "build": "pnpm --filter @ioe-race/client build",
+    "start": "node scripts/start.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
