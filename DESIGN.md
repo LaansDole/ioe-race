@@ -176,8 +176,8 @@ A committed palette: livery yellow floods whole regions, ink carries all type an
 
 ### Tertiary
 
-- **Go Green** (`go-green`) with **Go Tint** (`go-green-tint`): a passed barrier, a correct answer, a connected player, a saved quiz. White on it measures 5.4:1.
-- **Penalty Red** (`penalty-red`) with **Penalty Tint** (`penalty-red-tint`): time penalties, validation errors, destructive actions (kick, delete, end race). A teacher's marking pen, darker and less orange than Gate Red so the two never read as one colour. White on it measures 6.5:1.
+- **Go Green** (`go-green`) with **Go Tint** (`go-green-tint`): a passed barrier, a correct answer, a connected player, a saved quiz. White on it measures 5.2:1.
+- **Penalty Red** (`penalty-red`) with **Penalty Tint** (`penalty-red-tint`): time penalties, validation errors, destructive actions (kick, delete, end race). A teacher's marking pen, darker and less orange than Gate Red so the two never read as one colour. White on it measures 6.3:1.
 
 ### Neutral
 
