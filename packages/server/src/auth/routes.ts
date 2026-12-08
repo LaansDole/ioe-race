@@ -1,3 +1,4 @@
+import { networkInterfaces, type NetworkInterfaceInfo } from 'node:os';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../app';
@@ -12,16 +13,30 @@ const loginBody = z.object({ password: z.string().max(200) });
 function startSession(reply: FastifyReply, deps: AppDeps, teacherId: string): void {
   reply.setCookie(SID_COOKIE, deps.auth.create(teacherId), { httpOnly: true, sameSite: 'lax', path: '/' });
 }
+
+/**
+ * Loopback, or one of this machine's own interface addresses: the teacher may open
+ * the printed LAN URL (http://192.168.x.x:PORT/teacher) on the same laptop that runs
+ * the server, and that connection's source address is the machine's own. No remote
+ * device can complete a TCP handshake sourced from one of these addresses.
+ */
+export function isLocalAddress(
+  ip: string,
+  interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> = networkInterfaces(),
+): boolean {
+  if (ip === '127.0.0.1' || ip === '::1') return true;
+  return Object.values(interfaces).some((list) => list?.some((a) => a.address === ip));
+}
+
 /** The classroom LAN is the adversary: cap password guessing on the one teacher account.
- * ponytail: a fixed in-memory lockout; per-IP backoff only if a proxy ever sits in front. */
+ * ponytail: a fixed per-IP in-memory lockout, so one attacker cannot lock the teacher out;
+ * entry eviction or per-IP backoff curves only if a proxy ever sits in front. */
 const LOCK_AFTER_FAILURES = 5;
 const LOCKOUT_MS = 30_000;
-let loginFailures = 0;
-let lockedUntil = 0;
+const loginLocks = new Map<string, { failures: number; lockedUntil: number }>();
 
 export function registerAuthRoutes(fastify: FastifyInstance, deps: AppDeps): void {
   fastify.get('/api/auth/me', async (request) => {
-
     const teacher = deps.teachers.get();
     const sid = request.cookies[SID_COOKIE];
     const authenticated = teacher !== null && sid !== undefined && deps.auth.get(sid) === teacher.id;
@@ -31,7 +46,7 @@ export function registerAuthRoutes(fastify: FastifyInstance, deps: AppDeps): voi
   fastify.post('/api/auth/setup', async (request, reply) => {
     // First run is a race for the only teacher account, and every student is on
     // this LAN: only the machine running the server may claim it.
-    if (request.ip !== '127.0.0.1' && request.ip !== '::1') {
+    if (!isLocalAddress(request.ip)) {
       return reply.code(403).send({ error: 'forbidden_remote' });
     }
     const body = setupBody.safeParse(request.body);
@@ -52,17 +67,19 @@ export function registerAuthRoutes(fastify: FastifyInstance, deps: AppDeps): voi
     const body = loginBody.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: 'bad_request' });
     const now = deps.config.now();
-    if (now < lockedUntil) return reply.code(429).send({ error: 'locked' });
+    const lock = loginLocks.get(request.ip) ?? { failures: 0, lockedUntil: 0 };
+    loginLocks.set(request.ip, lock);
+    if (now < lock.lockedUntil) return reply.code(429).send({ error: 'locked' });
     const teacher = deps.teachers.get();
     if (!teacher || !(await verifyPassword(body.data.password, teacher.passwordHash))) {
-      loginFailures += 1;
-      if (loginFailures >= LOCK_AFTER_FAILURES) {
-        lockedUntil = now + LOCKOUT_MS;
-        loginFailures = 0;
+      lock.failures += 1;
+      if (lock.failures >= LOCK_AFTER_FAILURES) {
+        lock.lockedUntil = now + LOCKOUT_MS;
+        lock.failures = 0;
       }
       return reply.code(401).send({ error: 'bad_credentials' });
     }
-    loginFailures = 0;
+    lock.failures = 0;
     startSession(reply, deps, teacher.id);
     return { name: teacher.name };
   });

@@ -16,12 +16,12 @@ Commit: `fix(server): one player per socket, so join cannot flood a lobby with g
 
 ### [P1] No brute-force protection on teacher login
 `packages/server/src/auth/routes.ts` — unlimited password guesses against the one teacher account; students are on the same LAN the server binds to (`0.0.0.0`), and a success yields every answer key via `GET /api/quizzes/:id`. Each attempt also runs scrypt on the threadpool, so a flood stalls the class. The `ponytail:` comment's "classroom LAN" justification names the adversary, not a boundary.
-**Fix:** 5 failures → 30 s lockout (429 `locked`), failure count cleared on success; i18n key added in en/vi. ponytail ceiling documented in the comment.
+**Fix:** 5 failures → 30 s lockout (429 `locked`), failure count cleared on success; i18n key added in en/vi. **Follow-up hardening:** the lock is keyed per source address (`loginLocks`), so a student spamming bad passwords cannot keep the *teacher* locked out — the counter only ever locks the attacker's own address; the teacher at this machine always signs in.
 Commit: `fix(server): lock teacher login after five failed passwords`.
 
 ### [P1] First-run setup is unauthenticated and first-come
 `packages/server/src/auth/routes.ts` — until the teacher completes setup, any LAN device can `POST /api/auth/setup` and own the only teacher account; there is no reset path. Verified: the guard is the only check on that route.
-**Fix:** setup requires a loopback remote address (`127.0.0.1`/`::1`); the documented first-run flow (README: "Open http://localhost:3000/teacher on the teacher's laptop", server and browser on the same laptop) is unaffected, as are the e2e suites (Playwright connects from loopback). i18n key `forbidden_remote` added. Known ceiling: a teacher who runs the server on machine A and browses from machine B on first run must do first run on machine A.
+**Fix:** setup requires a local remote address — loopback, or one of this machine's own interface addresses (`isLocalAddress`): the teacher may open the printed LAN URL (`http://192.168.x.x:3000/teacher`) on the same laptop that runs the server, and that connection's source is the machine's own address, which no remote device can source over TCP. The documented first-run flow (README: "Open http://localhost:3000/teacher on the teacher's laptop", server and browser on the same laptop) is unaffected, as are the e2e suites (Playwright connects from loopback). i18n key `forbidden_remote` added. Known ceiling: a teacher who runs the server on machine A and browses from machine B on first run must do first run on machine A.
 Commit: `fix(server): allow first-run setup only from the machine running the server`.
 
 ### [P2] Nicknames accept bidi/zero-width control characters

@@ -1,6 +1,9 @@
+import { networkInterfaces, type NetworkInterfaceInfo } from 'node:os';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type App } from '../app';
 import { loadConfig } from '../config';
+import { isLocalAddress } from './routes';
+
 
 let app: App;
 beforeEach(async () => {
@@ -129,4 +132,43 @@ describe('auth routes', () => {
     const local = await post('/api/auth/setup', { name: 'Cô Lan', password: 'secret12' });
     expect(local.statusCode).toBe(200);
   });
+  it('setup also accepts this machine\'s own LAN address: the teacher may open the printed URL on the same laptop', async () => {
+    const ifaces: NodeJS.Dict<NetworkInterfaceInfo[]> = {
+      en0: [
+        {
+          family: 'IPv4',
+          address: '192.168.18.151',
+          netmask: '255.255.255.0',
+          mac: 'aa:bb:cc:dd:ee:ff',
+          internal: false,
+          cidr: '192.168.18.151/24',
+        },
+      ],
+    };
+    expect(isLocalAddress('127.0.0.1', ifaces)).toBe(true);
+    expect(isLocalAddress('::1', ifaces)).toBe(true);
+    expect(isLocalAddress('192.168.18.151', ifaces)).toBe(true);
+    expect(isLocalAddress('192.168.1.50', ifaces)).toBe(false);
+    // The real interfaces of the machine running this test count as local too.
+    const own = networkInterfaces();
+    for (const list of Object.values(own)) {
+      for (const a of list ?? []) expect(isLocalAddress(a.address, own)).toBe(true);
+    }
+  });
+
+  it('a locked-out remote address does not block the teacher on this machine', async () => {
+    const app2 = await createApp(loadConfig({ DB_PATH: ':memory:' }));
+    const login = (password: string, remoteAddress?: string) =>
+      app2.fastify.inject({ method: 'POST', url: '/api/auth/login', payload: { password }, remoteAddress });
+    try {
+      await app2.fastify.inject({ method: 'POST', url: '/api/auth/setup', payload: { name: 'Cô Lan', password: 'secret12' } });
+      for (let i = 0; i < 5; i++) expect((await login(`guess-${i}`, '192.168.1.50')).statusCode).toBe(401);
+      expect((await login('secret12', '192.168.1.50')).statusCode).toBe(429);
+      // The lock is per address: the teacher at this machine still signs in.
+      expect((await login('secret12')).statusCode).toBe(200);
+    } finally {
+      await app2.close();
+    }
+  });
+
 });
