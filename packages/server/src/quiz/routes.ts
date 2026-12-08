@@ -4,10 +4,16 @@ import { z } from 'zod';
 import type { AppDeps } from '../app';
 import { requireAuth } from '../auth/guard';
 import { DEFAULT_QUIZ_TITLE } from '../db/quizRepo';
+import { parseImport } from '../import/parse';
 
 type ById = { Params: { id: string } };
 
 const titleBody = z.object({ title: z.string().max(200) });
+const importBody = z.object({
+  format: z.enum(['csv', 'json']),
+  text: z.string(),
+  title: z.string().max(200).optional(),
+});
 const NOT_FOUND = { error: 'not_found' };
 const BAD_REQUEST = { error: 'bad_request' };
 
@@ -63,6 +69,14 @@ export function registerQuizRoutes(fastify: FastifyInstance, deps: AppDeps): voi
         .header('content-type', 'application/json; charset=utf-8')
         .header('content-disposition', `attachment; filename="ve-dich-quiz.json"; filename*=UTF-8''${name}.json`)
         .send(JSON.stringify(toExport(quiz), null, 2));
+    });
+
+    scope.post('/api/quizzes/import', async (request, reply) => {
+      const body = importBody.safeParse(request.body);
+      if (!body.success) return reply.code(400).send(BAD_REQUEST);
+      const result = parseImport(body.data.format, body.data.text, body.data.title);
+      if (!result.ok) return reply.code(400).send({ error: 'import_failed', issues: result.issues });
+      return deps.quizzes.createFromInput(result.quiz);
     });
   });
 }
