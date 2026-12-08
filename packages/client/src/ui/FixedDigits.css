@@ -1,0 +1,17 @@
+.fixed-digits {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fixed-digits [data-cell] {
+  display: inline-block;
+  text-align: center;
+}
+
+.fixed-digits [data-cell='digit'] {
+  width: 0.68em;
+}
+
+.fixed-digits [data-cell='sep'] {
+  width: 0.34em;
+}

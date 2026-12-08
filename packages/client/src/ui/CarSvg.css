@@ -1,0 +1,26 @@
+.car {
+  display: block;
+  overflow: visible;
+}
+
+.car-roundel {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.car-number {
+  fill: var(--ink);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-style: italic;
+  font-weight: 800;
+  font-variation-settings: 'wdth' 112;
+}
+
+/* Disconnected: a hollow, dashed outline (Mark, Not Hue Rule). */
+.car--hollow {
+  color: transparent;
+  stroke-dasharray: 4 3;
+}

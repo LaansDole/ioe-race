@@ -1,0 +1,58 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.field-label {
+  color: var(--ink-2);
+}
+
+.field input:not([type='radio'], [type='checkbox'], [type='file']),
+.field select,
+.field textarea {
+  width: 100%;
+  height: 48px;
+  padding: 12px 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+
+.field textarea {
+  height: auto;
+  min-height: 96px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+/* 2 px on focus or error; padding gives the pixel back so text does not shift. */
+.field input:not([type='radio'], [type='checkbox'], [type='file']):focus,
+.field select:focus,
+.field textarea:focus {
+  padding: 11px 13px;
+  border: 2px solid var(--ink);
+}
+
+.field[data-invalid='true'] input:not([type='radio'], [type='checkbox'], [type='file']),
+.field[data-invalid='true'] select,
+.field[data-invalid='true'] textarea {
+  padding: 11px 13px;
+  border: 2px solid var(--penalty-red);
+}
+
+.field-hint {
+  color: var(--ink-3);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.field-error {
+  color: var(--penalty-red);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}

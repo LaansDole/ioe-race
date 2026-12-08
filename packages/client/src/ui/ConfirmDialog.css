@@ -1,0 +1,43 @@
+.confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  animation: confirm-in var(--dur-state) var(--ease-out);
+}
+
+/* Flat ink overlay at 55%: no blur. */
+.confirm-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0.55;
+}
+
+.confirm-sheet {
+  position: relative;
+  display: grid;
+  gap: var(--sp-4);
+  width: min(440px, calc(100vw - 32px));
+  padding: var(--sp-6);
+  background: var(--paper);
+  border: var(--keyline);
+  border-radius: var(--r-card);
+}
+
+.confirm-sheet p {
+  color: var(--ink-2);
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+  }
+}
