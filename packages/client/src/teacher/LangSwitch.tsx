@@ -10,6 +10,7 @@ export function LangSwitch() {
       {(['vi', 'en'] as const satisfies readonly Lang[]).map((lang) => (
         <Button
           key={lang}
+          className="btn-sm"
           data-testid={`lang-${lang}`}
           aria-pressed={current === lang}
           onClick={() => void setLang(lang)}

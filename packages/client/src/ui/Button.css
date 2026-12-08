@@ -66,6 +66,12 @@
   color: var(--paper);
 }
 
+/* Mark, Not Hue: a pressed toggle is inverted, not tinted. */
+.btn[data-variant='secondary'][aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
 .btn:active:not(:disabled) {
   transform: scale(0.97);
 }

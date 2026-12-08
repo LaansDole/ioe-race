@@ -1,0 +1,97 @@
+.quiz-new {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+
+/* Line the buttons up with the input, below the field label. */
+.quiz-new-submit,
+.quiz-new-import {
+  margin-top: 21px;
+}
+
+.quiz-new-submit {
+  height: 48px;
+  font-size: 1.25rem;
+}
+
+.quiz-new-import {
+  height: 48px;
+}
+
+.quiz-list-error {
+  margin-bottom: var(--sp-4);
+}
+
+.quiz-list-note {
+  max-width: 65ch;
+  color: var(--ink-3);
+}
+
+.quiz-table-panel {
+  padding: 0;
+  overflow-x: auto;
+}
+
+.quiz-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.quiz-table th {
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.quiz-table td {
+  position: relative;
+  isolation: isolate;
+  height: 48px;
+  padding: var(--sp-2) var(--sp-4);
+}
+
+/* Zebra: concrete-2 at 40% as its own layer, so the text keeps full contrast. */
+.quiz-table tbody tr:nth-child(even) td::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--concrete-2);
+  opacity: 0.4;
+}
+
+.quiz-table .num {
+  text-align: right;
+}
+
+.quiz-table td.num {
+  font-size: 1rem;
+}
+
+.quiz-title {
+  max-width: 0;
+  width: 40%;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quiz-updated {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.quiz-actions {
+  display: flex;
+  gap: var(--sp-2);
+}

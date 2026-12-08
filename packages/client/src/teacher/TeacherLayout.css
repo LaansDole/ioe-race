@@ -85,14 +85,14 @@
   gap: var(--sp-1);
 }
 
-.lang-switch .btn {
+.toggle {
+  display: flex;
+  gap: var(--sp-1);
+}
+
+/* The console is a pointer surface; on touch the .btn rule grows these back to 48 px. */
+.btn.btn-sm {
   height: 36px;
   padding: 0 var(--sp-3);
   font-size: 0.875rem;
-}
-
-/* Mark, Not Hue: the current language is inverted, not tinted. */
-.lang-switch .btn[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--paper);
 }

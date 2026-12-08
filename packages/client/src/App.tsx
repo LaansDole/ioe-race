@@ -1,6 +1,8 @@
 import { Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './api/auth';
+import { ImportPage } from './teacher/ImportPage';
 import { LoginPage } from './teacher/LoginPage';
+import { QuizListPage } from './teacher/QuizListPage';
 import { TeacherLayout } from './teacher/TeacherLayout';
 
 export function AppRoutes() {
@@ -14,7 +16,10 @@ export function AppRoutes() {
             <TeacherLayout />
           </RequireAuth>
         }
-      />
+      >
+        <Route index element={<QuizListPage />} />
+        <Route path="import" element={<ImportPage />} />
+      </Route>
     </Routes>
   );
 }
