@@ -5,9 +5,12 @@ import {
   type BrowserContextOptions,
   type Page,
 } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
 import type { QuizInput } from '../packages/shared/src/types';
 
 export const BASE_URL = 'http://localhost:3100';
+/** Absolute, next to the repository's own data/: the same file whatever directory Playwright is run from. */
+export const E2E_DB = fileURLToPath(new URL('../data/e2e.db', import.meta.url));
 export const TEACHER = { name: 'Cô Lan', password: 'secret12' } as const;
 
 /** The server rejects answers closer than 500 ms apart; keep a margin. */
