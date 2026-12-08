@@ -78,6 +78,10 @@ describe('design tokens', () => {
     expect(base).toMatch(/:focus-visible\s*{[^}]*outline:\s*3px solid var\(--ink\)/);
     expect(base).toMatch(/outline-offset:\s*2px/);
     expect(base).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*transition-duration:\s*0ms/);
+    // B9: the question timer bar is information, not decoration; it keeps draining.
+    const reduced = base.slice(base.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(reduced.slice(0, reduced.indexOf('animation-duration'))).toMatch(/\*:not\(\.timer-fill\)/);
+    expect(reduced.slice(0, reduced.indexOf('animation-duration'))).not.toMatch(/(^|[\s,])\*\s*[,{]/);
   });
 
   it('no stylesheet uses shadows, gradients, filters or url()', () => {

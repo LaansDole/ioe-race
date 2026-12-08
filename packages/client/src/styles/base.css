@@ -67,9 +67,10 @@ a {
   outline-color: var(--livery-yellow);
 }
 
-/* Rest Frame Rule: every animation renders its final frame. */
+/* Rest Frame Rule: every animation renders its final frame. The question timer bar is exempt:
+   its length is the time left, and a bar that jumps to empty would hide it. */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.timer-fill),
   *::before,
   *::after {
     animation-duration: 0ms !important;

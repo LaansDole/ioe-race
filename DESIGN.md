@@ -395,7 +395,7 @@ Motion reports a state change and then stops. Nothing loops while a student is r
 - **Finish:** the car drives through the chequer and its sidebar plate gains the flag glyph. No particle effects.
 - **Podium:** third, second, first rise in that order, 400 ms apart, by `translateY`.
 
-**The Rest Frame Rule.** Every animation has a defined final frame that is complete and correct on its own, and that frame is what `prefers-reduced-motion: reduce` renders. Under reduced motion all durations become 0 ms except opacity fades of up to 150 ms: cars jump to position, the gate is simply shown open and then closed, countdown digits replace each other, the podium appears assembled. The same applies when the page is hidden and then shown again.
+**The Rest Frame Rule.** Every animation has a defined final frame that is complete and correct on its own, and that frame is what `prefers-reduced-motion: reduce` renders. Under reduced motion all durations become 0 ms except opacity fades of up to 150 ms and the question timer bar, which keeps draining because its length is the time left: cars jump to position, the gate is simply shown open and then closed, countdown digits replace each other, the podium appears assembled. The same applies when the page is hidden and then shown again.
 
 ## Car & Track Art Direction
 
