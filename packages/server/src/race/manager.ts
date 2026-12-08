@@ -37,7 +37,7 @@ import {
 } from '@ioe-race/shared';
 import type { AppConfig } from '../config';
 import type { QuizRepo } from '../db/quizRepo';
-import { dbStatus, hashToken, type QuizSnapshot, type SessionRepo } from '../db/sessionRepo';
+import { dbStatus, hashToken, type QuizSnapshot, type SessionRepo, type SessionRow } from '../db/sessionRepo';
 import { RaceClock, type ClockSnapshot } from './clock';
 import { joinUrls } from './joinUrls';
 import { generatePin } from './pin';
@@ -122,8 +122,42 @@ export class SessionManager {
     return { ok: true, sessionId: s.id, pin: s.pin };
   }
 
+  /** A live session, or one loaded from SQLite (an ended session after a restart, for example). */
   get(id: string): LiveSession | undefined {
-    return this.live.get(id);
+    const cached = this.live.get(id);
+    if (cached) return cached;
+    const row = this.deps.repo.getSession(id);
+    if (!row) return undefined;
+    const s = this.hydrate(row);
+    this.live.set(id, s);
+    return s;
+  }
+
+  /** At boot: bring back every session that had not ended (deviation 10). */
+  restore(): number {
+    let restored = 0;
+    for (const row of this.deps.repo.listUnfinished()) {
+      if (this.live.has(row.id)) continue;
+      this.deps.repo.resetConnected(row.id);
+      this.live.set(row.id, this.hydrate(row));
+      restored++;
+    }
+    return restored;
+  }
+
+  private hydrate(row: SessionRow): LiveSession {
+    const saved = JSON.parse(row.stateJson) as SavedState;
+    const status: SessionStatus = row.status === 'running' ? 'paused' : row.status;
+    return {
+      id: row.id,
+      pin: row.pin,
+      snapshot: row.quizSnapshot,
+      race: saved.race,
+      clock: new RaceClock(this.deps.config.now, saved.clock.elapsedMs),
+      status,
+      sockets: new Map(),
+      countdown: null,
+    };
   }
 
   info(id: string): SessionInfo | null {
@@ -246,6 +280,26 @@ export class SessionManager {
     const r = submitAnswer(s.race, playerId, p.questionId, parsed.data, s.clock.elapsed(), this.deps.config.rng);
     if (!r.ok) return r;
     this.handle(s, r.events);
+    return { ok: true };
+  }
+
+  hostPause(id: string): Ack {
+    const s = this.must(id);
+    if (s.status !== 'running') return fail('not_running');
+    s.clock.pause();
+    s.status = 'paused';
+    this.persist(s);
+    this.toAll(s, 'state', this.stateMsg(s));
+    return { ok: true };
+  }
+
+  hostResume(id: string): Ack {
+    const s = this.must(id);
+    if (s.status !== 'paused') return fail('not_paused');
+    s.clock.start();
+    s.status = 'running';
+    this.persist(s);
+    this.toAll(s, 'state', this.stateMsg(s));
     return { ok: true };
   }
 
