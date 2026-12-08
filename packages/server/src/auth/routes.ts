@@ -30,10 +30,24 @@ export function isLocalAddress(
 
 /** The classroom LAN is the adversary: cap password guessing on the one teacher account.
  * ponytail: a fixed per-IP in-memory lockout, so one attacker cannot lock the teacher out;
- * entry eviction or per-IP backoff curves only if a proxy ever sits in front. */
+ * per-IP backoff curves only if a proxy ever sits in front. */
 const LOCK_AFTER_FAILURES = 5;
 const LOCKOUT_MS = 30_000;
-const loginLocks = new Map<string, { failures: number; lockedUntil: number }>();
+/** Misses that never reached a lockout are forgotten after this long. */
+const FAILURE_MEMORY_MS = 10 * 60_000;
+
+export interface LoginLock {
+  failures: number;
+  /** Password checks in flight; they count as misses until they return, so parallel guesses cannot outrun the lock. */
+  pending: number;
+  lockedUntil: number;
+  lastFailureAt: number;
+}
+
+const lockSpent = (lock: LoginLock, now: number): boolean =>
+  lock.pending === 0 &&
+  now >= lock.lockedUntil &&
+  (lock.failures === 0 || now - lock.lastFailureAt >= FAILURE_MEMORY_MS);
 
 export function registerAuthRoutes(fastify: FastifyInstance, deps: AppDeps): void {
   fastify.get('/api/auth/me', async (request) => {
@@ -66,20 +80,31 @@ export function registerAuthRoutes(fastify: FastifyInstance, deps: AppDeps): voi
   fastify.post('/api/auth/login', async (request, reply) => {
     const body = loginBody.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: 'bad_request' });
+    const locks = deps.loginLocks;
     const now = deps.config.now();
-    const lock = loginLocks.get(request.ip) ?? { failures: 0, lockedUntil: 0 };
-    loginLocks.set(request.ip, lock);
-    if (now < lock.lockedUntil) return reply.code(429).send({ error: 'locked' });
+    for (const [ip, old] of locks) if (lockSpent(old, now)) locks.delete(ip);
+    const lock = locks.get(request.ip) ?? { failures: 0, pending: 0, lockedUntil: 0, lastFailureAt: 0 };
+    if (now < lock.lockedUntil || lock.failures + lock.pending >= LOCK_AFTER_FAILURES) {
+      return reply.code(429).send({ error: 'locked' });
+    }
+    // Reserved before the first await: the slot is taken while the hash is being checked.
+    lock.pending += 1;
+    locks.set(request.ip, lock);
     const teacher = deps.teachers.get();
-    if (!teacher || !(await verifyPassword(body.data.password, teacher.passwordHash))) {
+    const ok = teacher !== null && (await verifyPassword(body.data.password, teacher.passwordHash));
+    lock.pending -= 1;
+    if (ok) {
+      lock.failures = 0;
+    } else {
       lock.failures += 1;
+      lock.lastFailureAt = now;
       if (lock.failures >= LOCK_AFTER_FAILURES) {
         lock.lockedUntil = now + LOCKOUT_MS;
         lock.failures = 0;
       }
-      return reply.code(401).send({ error: 'bad_credentials' });
     }
-    lock.failures = 0;
+    if (lockSpent(lock, now)) locks.delete(request.ip);
+    if (!teacher || !ok) return reply.code(401).send({ error: 'bad_credentials' });
     startSession(reply, deps, teacher.id);
     return { name: teacher.name };
   });

@@ -1,7 +1,7 @@
 import fastifyCookie from '@fastify/cookie';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import { Server } from 'socket.io';
-import { registerAuthRoutes } from './auth/routes';
+import { registerAuthRoutes, type LoginLock } from './auth/routes';
 import { registerQuizRoutes } from './quiz/routes';
 import { createAuthSessions, type AuthSessions } from './auth/sessions';
 import type { AppConfig } from './config';
@@ -20,6 +20,8 @@ export interface AppDeps {
   teachers: TeacherRepo;
   quizzes: QuizRepo;
   auth: AuthSessions;
+  /** Login lockouts by remote address; owned by this app, not the module. */
+  loginLocks: Map<string, LoginLock>;
   sessions: SessionManager;
 }
 
@@ -63,6 +65,7 @@ export async function createApp(config: AppConfig): Promise<App> {
     teachers: createTeacherRepo(db),
     quizzes,
     auth: createAuthSessions(),
+    loginLocks: new Map(),
     sessions,
   };
 

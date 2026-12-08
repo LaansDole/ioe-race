@@ -171,4 +171,48 @@ describe('auth routes', () => {
     }
   });
 
+  it('A7: parallel guesses cannot outrun the lockout', async () => {
+    await setup();
+    const res = await Promise.all(
+      Array.from({ length: 40 }, (_, i) => post('/api/auth/login', { password: i === 39 ? 'secret12' : `guess-${i}` })),
+    );
+    const codes = res.map((r) => r.statusCode);
+    expect(codes.slice(0, 5)).toEqual([401, 401, 401, 401, 401]);
+    expect(codes.slice(5).every((c) => c === 429)).toBe(true);
+    // Five misses were counted: the address is locked now.
+    expect((await post('/api/auth/login', { password: 'secret12' })).statusCode).toBe(429);
+  });
+
+  it('A8: lockouts belong to one app, leave nothing behind on success and expired entries are pruned', async () => {
+    await setup();
+    for (let i = 0; i < 5; i++) await post('/api/auth/login', { password: 'nope' });
+    expect((await post('/api/auth/login', { password: 'secret12' })).statusCode).toBe(429);
+
+    let now = 1_700_000_000_000;
+    const app2 = await createApp({ ...loadConfig({ DB_PATH: ':memory:' }), now: () => now });
+    const login = (password: string, remoteAddress?: string) =>
+      app2.fastify.inject({ method: 'POST', url: '/api/auth/login', payload: { password }, remoteAddress });
+    try {
+      await app2.fastify.inject({ method: 'POST', url: '/api/auth/setup', payload: { name: 'Cô Lan', password: 'secret12' } });
+      // Same address as the locked one above, different app.
+      expect((await login('secret12')).statusCode).toBe(200);
+      expect(app2.deps.loginLocks.size).toBe(0);
+      await login('nope');
+      expect((await login('secret12')).statusCode).toBe(200);
+      expect(app2.deps.loginLocks.size).toBe(0);
+
+      for (let i = 0; i < 5; i++) await login('nope', '192.168.1.50');
+      await login('nope', '192.168.1.51');
+      expect([...app2.deps.loginLocks.keys()]).toEqual(['192.168.1.50', '192.168.1.51']);
+      now += 30_000; // the lock on .50 is over; the single miss of .51 is still remembered
+      await login('nope', '192.168.1.52');
+      expect([...app2.deps.loginLocks.keys()]).toEqual(['192.168.1.51', '192.168.1.52']);
+      now += 10 * 60_000; // stale misses are forgotten too
+      await login('nope', '192.168.1.53');
+      expect([...app2.deps.loginLocks.keys()]).toEqual(['192.168.1.53']);
+    } finally {
+      await app2.close();
+    }
+  });
+
 });
