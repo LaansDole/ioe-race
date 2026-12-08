@@ -134,6 +134,7 @@ export function createSessionRepo(db: Db, now: () => number) {
        VALUES (?, ?, ?, 'lobby', ?, ?, ?)`,
     ),
     getSession: db.prepare('SELECT * FROM session WHERE id = ?'),
+    endedPin: db.prepare(`SELECT 1 FROM session WHERE pin = ? AND status = 'ended' LIMIT 1`),
     unfinished: db.prepare(`SELECT * FROM session WHERE status <> 'ended' ORDER BY created_at, id`),
     updateSession: db.prepare(
       `UPDATE session SET status = @status, state_json = @stateJson,
@@ -170,6 +171,10 @@ export function createSessionRepo(db: Db, now: () => number) {
     getSession(id: string): SessionRow | null {
       const row = sql.getSession.get(id) as SessionDbRow | undefined;
       return row ? toSession(row) : null;
+    },
+    /** True when a session that has ended used this PIN. */
+    hasEndedPin(pin: string): boolean {
+      return sql.endedPin.get(pin) !== undefined;
     },
     listUnfinished(): SessionRow[] {
       return (sql.unfinished.all() as SessionDbRow[]).map(toSession);

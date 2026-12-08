@@ -79,6 +79,9 @@ export interface ManagerDeps {
   outbox: Outbox;
 }
 
+/** An unfinished session older than this is ended at boot instead of restored. */
+export const STALE_SESSION_MS = 12 * 60 * 60 * 1000;
+
 const fail = (error: string) => ({ ok: false as const, error });
 
 export class SessionManager {
@@ -122,24 +125,31 @@ export class SessionManager {
     return { ok: true, sessionId: s.id, pin: s.pin };
   }
 
-  /** A live session, or one loaded from SQLite (an ended session after a restart, for example). */
+  /** A live session, or one loaded from SQLite (every ended session). */
   get(id: string): LiveSession | undefined {
     const cached = this.live.get(id);
     if (cached) return cached;
     const row = this.deps.repo.getSession(id);
     if (!row) return undefined;
     const s = this.hydrate(row);
-    this.live.set(id, s);
+    // An ended session is read-only history: a fresh copy per read, never held in memory.
+    if (s.status !== 'ended') this.live.set(id, s);
     return s;
   }
 
-  /** At boot: bring back every session that had not ended (deviation 10). */
+  /** At boot: bring back every session that had not ended (deviation 10), except stale ones, which are ended. */
   restore(): number {
     let restored = 0;
     for (const row of this.deps.repo.listUnfinished()) {
       if (this.live.has(row.id)) continue;
       this.deps.repo.resetConnected(row.id);
-      this.live.set(row.id, this.hydrate(row));
+      const s = this.hydrate(row);
+      if (this.deps.config.now() - row.createdAt > STALE_SESSION_MS) {
+        // Nobody is coming back to yesterday's lobby; its PIN and memory are released.
+        this.handle(s, endRace(s.race, 'teacher'));
+        continue;
+      }
+      this.live.set(row.id, s);
       restored++;
     }
     return restored;
@@ -189,7 +199,7 @@ export class SessionManager {
   join(pin: string, nickname: string): Ack<JoinAck & { sessionId: string }> {
     const withPin = [...this.live.values()].filter((x) => x.pin === pin);
     const s = withPin.find((x) => x.status !== 'ended');
-    if (!s) return fail(withPin.length > 0 ? 'ended' : 'bad_pin');
+    if (!s) return fail(withPin.length > 0 || this.deps.repo.hasEndedPin(pin) ? 'ended' : 'bad_pin');
     const checked = validateNickname(
       nickname,
       s.race.order.map((id) => s.race.players[id].nickname),
@@ -262,7 +272,12 @@ export class SessionManager {
 
   disconnect(sessionId: string, playerId: string): void {
     const s = this.live.get(sessionId);
-    if (!s || !s.race.players[playerId]) return;
+    if (!s) {
+      // Ended and evicted: there is nobody to tell, but the row should not say "connected" for ever.
+      this.deps.repo.setConnected(playerId, false);
+      return;
+    }
+    if (!s.race.players[playerId]) return;
     const count = (s.sockets.get(playerId) ?? 1) - 1;
     if (count > 0) {
       s.sockets.set(playerId, count);
@@ -423,6 +438,8 @@ export class SessionManager {
           break;
       }
     }
+    // After the announcement: an ended session is history in SQLite, not a live object.
+    if (s.status === 'ended') this.live.delete(s.id);
   }
 
   private announceEnd(s: LiveSession): void {

@@ -157,3 +157,55 @@ it('restore brings a lobby session back as lobby and its PIN still accepts playe
   h2.manager.close();
   db2.close();
 });
+
+it('A20: an ended session leaves memory; it is served from SQLite afterwards and its PIN still answers ended', async () => {
+  const h = createHarness();
+  const { sessionId, pin } = h.host(h.seed());
+  const a = h.join(pin, 'An').playerId;
+  h.manager.hostStart(sessionId);
+  await h.flush();
+  const live = h.manager.get(sessionId)!;
+  expect(h.manager.get(sessionId)).toBe(live);
+  expect(h.manager.hostEnd(sessionId)).toEqual({ ok: true });
+  // Not cached any more: every read is a fresh copy built from the stored row.
+  const first = h.manager.get(sessionId)!;
+  expect(first).not.toBe(live);
+  expect(h.manager.get(sessionId)).not.toBe(first);
+  expect(first.status).toBe('ended');
+  expect(h.manager.info(sessionId)).toMatchObject({ status: 'ended', pin });
+  expect(h.manager.snapshot(sessionId).players.map((p) => p.id)).toEqual([a]);
+  expect(h.manager.results(sessionId)).toHaveLength(1);
+  expect(h.manager.hostEnd(sessionId)).toEqual({ ok: false, error: 'already_ended' });
+  expect(h.manager.join(pin, 'Lan')).toEqual({ ok: false, error: 'ended' });
+  // Sockets that close after the end are still recorded.
+  h.manager.disconnect(sessionId, a);
+  expect(h.repo.listPlayers(sessionId)[0].connected).toBe(false);
+});
+
+it('A20: restore ends lobbies and paused races that are more than 12 hours old', async () => {
+  const path = dbFile();
+  const clock = { t: 1_700_000_000_000 };
+  const before = createHarness({ db: openDb(path), clock });
+  const oldLobby = before.host(before.seed());
+  const oldRace = before.host(before.seed());
+  before.join(oldRace.pin, 'An');
+  before.manager.hostStart(oldRace.sessionId);
+  await before.flush();
+  clock.t += 12 * 3_600_000 - 60_000;
+  const fresh = before.host(before.seed());
+  before.manager.close();
+  before.db.close();
+
+  clock.t += 60_001; // the first two are now just over 12 hours old
+  const after = createHarness({ db: openDb(path), clock });
+  expect(after.manager.restore()).toBe(1);
+  expect(after.manager.info(fresh.sessionId)!.status).toBe('lobby');
+  for (const old of [oldLobby, oldRace]) {
+    expect(after.manager.info(old.sessionId)!.status).toBe('ended');
+    expect(after.repo.getSession(old.sessionId)).toMatchObject({ status: 'ended', endedAt: clock.t });
+    expect(after.manager.join(old.pin, 'Lan')).toEqual({ ok: false, error: 'ended' });
+  }
+  expect(after.manager.results(oldRace.sessionId)).toHaveLength(1);
+  after.manager.close();
+  after.db.close();
+});
