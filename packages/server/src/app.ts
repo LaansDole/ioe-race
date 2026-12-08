@@ -64,7 +64,7 @@ export async function createApp(config: AppConfig): Promise<App> {
     db,
     teachers: createTeacherRepo(db),
     quizzes,
-    auth: createAuthSessions(),
+    auth: createAuthSessions(config.now),
     loginLocks: new Map(),
     sessions,
   };

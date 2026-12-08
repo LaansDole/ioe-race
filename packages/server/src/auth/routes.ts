@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../app';
 import { SID_COOKIE } from './guard';
+import { AUTH_ABSOLUTE_TTL_MS } from './sessions';
 import { hashPassword, verifyPassword } from './password';
 
 export const PASSWORD_MIN = 6;
@@ -11,7 +12,12 @@ const setupBody = z.object({ name: z.string().max(60), password: z.string().max(
 const loginBody = z.object({ password: z.string().max(200) });
 
 function startSession(reply: FastifyReply, deps: AppDeps, teacherId: string): void {
-  reply.setCookie(SID_COOKIE, deps.auth.create(teacherId), { httpOnly: true, sameSite: 'lax', path: '/' });
+  reply.setCookie(SID_COOKIE, deps.auth.create(teacherId), {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: AUTH_ABSOLUTE_TTL_MS / 1000,
+  });
 }
 
 /**

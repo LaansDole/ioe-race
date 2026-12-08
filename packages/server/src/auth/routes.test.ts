@@ -228,4 +228,11 @@ describe('auth routes', () => {
     }
   });
 
+  it('A10: the sid cookie lives as long as the absolute session lifetime', async () => {
+    const res = await post('/api/auth/setup', { name: 'Cô Lan', password: 'secret12' });
+    expect(String(res.headers['set-cookie'])).toMatch(/Max-Age=604800/);
+    const login = await post('/api/auth/login', { password: 'secret12' });
+    expect(String(login.headers['set-cookie'])).toMatch(/Max-Age=604800/);
+  });
+
 });
