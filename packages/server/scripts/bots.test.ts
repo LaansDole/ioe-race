@@ -84,3 +84,28 @@ it('A23: a pause and resume while an answer is in flight does not send that answ
     await io.close();
   }
 });
+
+it('C5: aborting the signal makes the bots leave a race that never ends', async () => {
+  const http = createServer();
+  const io = new Server(http);
+  let connected = 0;
+  io.on('connection', (socket) => {
+    connected++;
+    socket.on('disconnect', () => connected--);
+    socket.on('join', (_p, ack) =>
+      ack({ ok: true, playerToken: 't', player: { id: socket.id, nickname: 'Bot', carIndex: 0, connected: true }, session: {} }),
+    );
+  });
+  await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve));
+  try {
+    const url = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
+    const stop = new AbortController();
+    const done = runBots({ url, pin: '123456', count: 3, signal: stop.signal });
+    await vi.waitFor(() => expect(connected).toBe(3));
+    stop.abort();
+    expect(await done).toMatchObject({ joined: 3, finished: 0, errors: [] });
+    await vi.waitFor(() => expect(connected).toBe(0));
+  } finally {
+    await io.close();
+  }
+});

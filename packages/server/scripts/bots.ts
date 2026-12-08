@@ -28,6 +28,8 @@ export interface BotOptions {
   namePrefix?: string;
   /** Called just before each `answer` is emitted. */
   onAnswerSent?: (playerId: string) => void;
+  /** Aborting makes every bot leave; runBots then resolves with the report so far. */
+  signal?: AbortSignal;
 }
 
 export interface BotReport {
@@ -94,6 +96,8 @@ export async function runBots(opts: BotOptions): Promise<BotReport> {
         socket.close();
         resolve();
       };
+      if (opts.signal?.aborted) return stop();
+      opts.signal?.addEventListener('abort', () => stop(), { once: true });
 
       const schedule = () => {
         clearTimeout(timer);
