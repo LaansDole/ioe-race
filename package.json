@@ -6,13 +6,15 @@
   "engines": { "node": ">=22.12.0" },
   "scripts": {
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.e2e.json",
     "bots": "pnpm --filter @ioe-race/server bots",
     "dev": "node scripts/dev.mjs",
     "build": "pnpm --filter @ioe-race/client build",
-    "start": "node scripts/start.mjs"
+    "start": "node scripts/start.mjs",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/node": "22.20.7",
     "typescript": "7.0.2",
     "vitest": "5.1.2"

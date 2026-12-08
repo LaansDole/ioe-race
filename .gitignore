@@ -6,3 +6,5 @@ docs/superpowers/
 data/
 *.db-wal
 *.db-shm
+test-results/
+playwright-report/
