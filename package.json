@@ -5,9 +5,11 @@
   "packageManager": "pnpm@12.26.0",
   "engines": { "node": ">=22.12.0" },
   "scripts": {
-    "bots": "pnpm --filter @ioe-race/server bots",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "bots": "pnpm --filter @ioe-race/server bots",
+    "dev": "node scripts/dev.mjs",
+    "build": "pnpm --filter @ioe-race/client build"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
