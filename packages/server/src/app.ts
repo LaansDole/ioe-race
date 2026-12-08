@@ -23,6 +23,7 @@ export interface AppDeps {
   /** Login lockouts by remote address; owned by this app, not the module. */
   loginLocks: Map<string, LoginLock>;
   sessions: SessionManager;
+  io: Server;
 }
 
 export interface App {
@@ -67,6 +68,7 @@ export async function createApp(config: AppConfig): Promise<App> {
     auth: createAuthSessions(config.now),
     loginLocks: new Map(),
     sessions,
+    io,
   };
 
   await fastify.register(fastifyCookie);

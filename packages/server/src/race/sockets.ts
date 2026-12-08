@@ -31,6 +31,9 @@ function str(payload: unknown, key: string): string {
   return typeof value === 'string' ? value : '';
 }
 
+/** Every host socket of one teacher sid, so logout can drop them. */
+export const sidRoom = (sid: string): string => `sid:${sid}`;
+
 export function attachSockets(io: Server, deps: SocketDeps): void {
   const { sessions } = deps;
 
@@ -56,6 +59,7 @@ export function attachSockets(io: Server, deps: SocketDeps): void {
     if (auth.role === 'teacher') {
       const sid = sidFromCookieHeader(socket.handshake.headers.cookie);
       if (!sid || !deps.auth.get(sid)) return next(new Error('unauthenticated'));
+      socket.data.sid = sid;
     }
     const known = typeof auth.sessionId === 'string' && sessions.get(auth.sessionId) !== undefined;
     if ((auth.role !== 'screen' && auth.role !== 'teacher') || !known) return next(new Error('unknown_session'));
@@ -73,7 +77,10 @@ export function attachSockets(io: Server, deps: SocketDeps): void {
     void socket.join(rooms.watch(sessionId));
     socket.emit('snapshot', sessions.snapshot(sessionId));
     if (sessions.get(sessionId)!.status === 'ended') socket.emit('raceEnd', { results: sessions.results(sessionId) });
-    if (socket.data.role === 'teacher') hostHandlers(socket, sessionId);
+    if (socket.data.role === 'teacher') {
+      void socket.join(sidRoom(socket.data.sid as string));
+      hostHandlers(socket, sessionId);
+    }
   });
 
   function playerHandlers(socket: Socket): void {
@@ -135,10 +142,17 @@ export function attachSockets(io: Server, deps: SocketDeps): void {
   }
 
   function hostHandlers(socket: Socket, sessionId: string): void {
-    on(socket, 'host:start', (_p, reply) => reply(sessions.hostStart(sessionId)));
-    on(socket, 'host:pause', (_p, reply) => reply(sessions.hostPause(sessionId)));
-    on(socket, 'host:resume', (_p, reply) => reply(sessions.hostResume(sessionId)));
-    on(socket, 'host:end', (_p, reply) => reply(sessions.hostEnd(sessionId)));
-    on(socket, 'host:kick', (payload, reply) => reply(sessions.hostKick(sessionId, str(payload, 'playerId'))));
+    // The handshake proved the sid once; it can be logged out or expire while the socket stays open.
+    const host = (event: string, run: (payload: unknown) => Ack) =>
+      on(socket, event, (payload, reply) => {
+        if (deps.auth.get(socket.data.sid as string)) return reply(run(payload));
+        reply({ ok: false, error: 'unauthenticated' });
+        socket.disconnect(true);
+      });
+    host('host:start', () => sessions.hostStart(sessionId));
+    host('host:pause', () => sessions.hostPause(sessionId));
+    host('host:resume', () => sessions.hostResume(sessionId));
+    host('host:end', () => sessions.hostEnd(sessionId));
+    host('host:kick', (payload) => sessions.hostKick(sessionId, str(payload, 'playerId')));
   }
 }

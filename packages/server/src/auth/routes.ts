@@ -2,6 +2,7 @@ import { networkInterfaces, type NetworkInterfaceInfo } from 'node:os';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../app';
+import { sidRoom } from '../race/sockets';
 import { SID_COOKIE } from './guard';
 import { AUTH_ABSOLUTE_TTL_MS } from './sessions';
 import { hashPassword, verifyPassword } from './password';
@@ -124,7 +125,11 @@ export function registerAuthRoutes(fastify: FastifyInstance, deps: AppDeps): voi
 
   fastify.post('/api/auth/logout', async (request, reply) => {
     const sid = request.cookies[SID_COOKIE];
-    if (sid) deps.auth.destroy(sid);
+    if (sid) {
+      deps.auth.destroy(sid);
+      // Host rights end with the session: drop the race consoles this sid still has open.
+      deps.io.in(sidRoom(sid)).disconnectSockets(true);
+    }
     reply.clearCookie(SID_COOKIE, { path: '/' });
     return {};
   });

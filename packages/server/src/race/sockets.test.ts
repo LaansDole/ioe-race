@@ -237,3 +237,28 @@ async function hostSessionId(c: TestApp, pin: string): Promise<string> {
   const row = c.app.deps.db.prepare('SELECT id FROM session WHERE pin = ?').pluck().get(pin);
   return row as string;
 }
+
+it('A21: a host socket loses its rights when the teacher session behind it is gone', async () => {
+  const { sessionId, pin, teacher } = await lobby();
+  await joinAs(ctx.url, pin, 'An');
+  ctx.app.deps.auth.destroy(ctx.cookie.slice('sid='.length)); // expired or revoked, without the logout route
+  for (const event of ['host:start', 'host:pause', 'host:resume', 'host:end', 'host:kick']) {
+    if (!teacher.connected) break;
+    expect(await emitAck(teacher, event, {}), event).toEqual({ ok: false, error: 'unauthenticated' });
+  }
+  await gone(teacher);
+  expect(ctx.app.sessions.info(sessionId)!.status).toBe('lobby');
+});
+
+it('A21: logout disconnects the host sockets of that sid and leaves the teacher\'s other device alone', async () => {
+  const { sessionId, pin, teacher } = await lobby();
+  await joinAs(ctx.url, pin, 'An');
+  const login = await ctx.app.fastify.inject({ method: 'POST', url: '/api/auth/login', payload: { password: 'secret12' } });
+  const tabletCookie = `sid=${login.cookies.find((c) => c.name === 'sid')!.value}`;
+  const tablet = await connectTeacher(ctx.url, sessionId, tabletCookie);
+  const res = await ctx.app.fastify.inject({ method: 'POST', url: '/api/auth/logout', headers: { cookie: ctx.cookie } });
+  expect(res.statusCode).toBe(200);
+  await gone(teacher);
+  expect(tablet.connected).toBe(true);
+  expect(await emitAck(tablet, 'host:start', {})).toEqual({ ok: true });
+});
