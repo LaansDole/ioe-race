@@ -163,6 +163,7 @@
     "too_large": "Chia nhỏ tệp: tối đa 30 rào chắn, 120 câu hỏi, và mỗi đề bài không quá 1000 ký tự."
   },
   "errors": {
+    "already_bound": "Bạn đã vào cuộc đua này rồi.",
     "unauthenticated": "Phiên đăng nhập đã hết. Đăng nhập lại.",
     "bad_credentials": "Sai mật khẩu. Thử lại.",
     "locked": "Sai mật khẩu nhiều lần. Đợi nửa phút rồi thử lại.",

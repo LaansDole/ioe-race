@@ -163,6 +163,7 @@
     "too_large": "Split the file: at most 30 barriers, 120 questions, and 1000 characters per prompt."
   },
   "errors": {
+    "already_bound": "You already joined this race.",
     "unauthenticated": "Your session has ended. Sign in again.",
     "bad_credentials": "Wrong password. Try again.",
     "locked": "Too many wrong passwords. Wait half a minute and try again.",
