@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../api/auth';
@@ -29,8 +30,11 @@ export function TeacherLayout() {
           </Button>
         </div>
       </header>
+      {/* The bar stays put while a console page's chunk loads (route-level split). */}
       <main className="console-main">
-        <Outlet />
+        <Suspense fallback={<div className="route-loading" />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

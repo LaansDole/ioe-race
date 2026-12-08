@@ -19,6 +19,16 @@ body {
   line-height: 1.55;
 }
 
+/* Route-level chunk fallback: a full-viewport ground, so a slow load never flashes white. */
+.route-loading {
+  min-height: 100dvh;
+  background: var(--paper);
+}
+
+.route-loading--yellow {
+  background: var(--livery-yellow);
+}
+
 h1,
 h2,
 h3,

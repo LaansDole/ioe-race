@@ -1,27 +1,57 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './api/auth';
-import { PlayPage } from './play/PlayPage';
-import { ScreenPage } from './screen/ScreenPage';
-import { ImportPage } from './teacher/ImportPage';
-import { LoginPage } from './teacher/LoginPage';
-import { SessionPage } from './teacher/SessionPage';
-import { QuizEditorPage } from './teacher/QuizEditorPage';
-import { QuizListPage } from './teacher/QuizListPage';
-import { TeacherLayout } from './teacher/TeacherLayout';
+
+// Route-level chunks: a student phone never downloads the teacher editor, and the
+// projector never downloads it either. Fallbacks carry each surface's ground colour.
+const PlayPage = lazy(() => import('./play/PlayPage').then((m) => ({ default: m.PlayPage })));
+const ScreenPage = lazy(() => import('./screen/ScreenPage').then((m) => ({ default: m.ScreenPage })));
+const LoginPage = lazy(() => import('./teacher/LoginPage').then((m) => ({ default: m.LoginPage })));
+const TeacherLayout = lazy(() => import('./teacher/TeacherLayout').then((m) => ({ default: m.TeacherLayout })));
+const QuizListPage = lazy(() => import('./teacher/QuizListPage').then((m) => ({ default: m.QuizListPage })));
+const ImportPage = lazy(() => import('./teacher/ImportPage').then((m) => ({ default: m.ImportPage })));
+const QuizEditorPage = lazy(() => import('./teacher/QuizEditorPage').then((m) => ({ default: m.QuizEditorPage })));
+const SessionPage = lazy(() => import('./teacher/SessionPage').then((m) => ({ default: m.SessionPage })));
+
+const yellowFallback = <div className="route-loading route-loading--yellow" />;
+const paperFallback = <div className="route-loading" />;
 
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/play" replace />} />
-      <Route path="/play" element={<PlayPage />} />
-      <Route path="/screen/:sessionId" element={<ScreenPage />} />
-      <Route path="/teacher/login" element={<LoginPage />} />
+      <Route
+        path="/play"
+        element={
+          <Suspense fallback={yellowFallback}>
+            <PlayPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/screen/:sessionId"
+        element={
+          <Suspense fallback={yellowFallback}>
+            <ScreenPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/teacher/login"
+        element={
+          <Suspense fallback={yellowFallback}>
+            <LoginPage />
+          </Suspense>
+        }
+      />
       <Route
         path="/teacher"
         element={
-          <RequireAuth>
-            <TeacherLayout />
-          </RequireAuth>
+          <Suspense fallback={paperFallback}>
+            <RequireAuth>
+              <TeacherLayout />
+            </RequireAuth>
+          </Suspense>
         }
       >
         <Route index element={<QuizListPage />} />
