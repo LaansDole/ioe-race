@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { jsonError, mockFetch, type MockHandler } from '../test/mockFetch';
 import { renderApp } from '../test/render';
 import { QuizEditorPage } from './QuizEditorPage';
+import { TeacherLayout } from './TeacherLayout';
 
 const authed = { setupRequired: false, authenticated: true, name: 'Cô Lan' };
 const quiz: Quiz = { id: 'z1', title: 'Unit 3', createdAt: 0, updatedAt: 0, ...makeQuiz(5, 1) };
@@ -24,8 +25,12 @@ function show(routes: Record<string, MockHandler> = {}) {
   });
   renderApp(
     <Routes>
-      <Route path="/teacher/quiz/:id" element={<QuizEditorPage />} />
-      <Route path="/teacher/session/:id" element={<HostProbe />} />
+      <Route path="/teacher/login" element={<p>login page</p>} />
+      <Route path="/teacher" element={<TeacherLayout />}>
+        <Route index element={<p>list page</p>} />
+        <Route path="quiz/:id" element={<QuizEditorPage />} />
+        <Route path="session/:id" element={<HostProbe />} />
+      </Route>
     </Routes>,
     { route: '/teacher/quiz/z1' },
   );
@@ -150,5 +155,33 @@ describe('QuizEditorPage', () => {
 
     await user.click(screen.getByTestId('editor-host'));
     expect(await screen.findByText('host s1')).toBeInTheDocument();
+  });
+
+  it('asks before an in-app navigation drops unsaved edits; a clean editor leaves at once (B1)', async () => {
+    const user = userEvent.setup();
+    show();
+    await user.type(await screen.findByTestId('editor-title'), ' B');
+    await user.click(screen.getByText('Về danh sách'));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Rời trang mà chưa lưu?');
+    await user.click(screen.getByTestId('confirm-cancel'));
+    expect(screen.getByTestId('editor-title')).toHaveValue('Unit 3 B');
+
+    await user.click(screen.getByTestId('nav-quizzes'));
+    await user.click(screen.getByTestId('confirm-ok'));
+    expect(await screen.findByText('list page')).toBeInTheDocument();
+  });
+
+  it('asks before logout drops unsaved edits (B1)', async () => {
+    const user = userEvent.setup();
+    const { calls } = show({ 'POST /api/auth/logout': () => ({}) });
+    await user.type(await screen.findByTestId('editor-title'), ' B');
+    await user.click(screen.getByTestId('nav-logout'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(calls.map((c) => c.key)).not.toContain('POST /api/auth/logout');
+    await user.click(screen.getByTestId('confirm-cancel'));
+    expect(screen.getByTestId('editor-title')).toHaveValue('Unit 3 B');
+    await user.click(screen.getByTestId('nav-logout'));
+    await user.click(screen.getByTestId('confirm-ok'));
+    expect(await screen.findByText('login page')).toBeInTheDocument();
   });
 });

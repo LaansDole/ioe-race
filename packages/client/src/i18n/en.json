@@ -48,6 +48,9 @@
     "deleteBody": "The quiz and all its questions will be deleted. Results of races already run are kept."
   },
   "editor": {
+    "leaveTitle": "Leave without saving?",
+    "leaveBody": "Unsaved changes will be lost.",
+    "leaveConfirm": "Leave",
     "back": "Back to quizzes",
     "titleLabel": "Quiz title",
     "rules": "Race rules",

@@ -1,7 +1,7 @@
 import type { Issue, Quiz } from '@ioe-race/shared';
-import { useCallback, useEffect, useId, useReducer, useState } from 'react';
+import { useCallback, useEffect, useId, useReducer, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useBlocker, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { errorText } from '../i18n';
 import { Button } from '../ui/Button';
@@ -84,7 +84,21 @@ function QuizEditor({ quiz, hostBlocked }: { quiz: Quiz; hostBlocked: boolean })
   }, [quiz.id]);
   useEffect(refreshIssues, [refreshIssues]);
 
-  // The browser shows its own "leave site?" prompt; no custom text is possible or needed.
+  // In-app navigation asks through the dialog below; hosting saves first and then leaves on purpose.
+  const hosting = useRef(false);
+  // TeacherLayout reads this before logging out and clears it once the teacher confirms
+  // (absent when the editor renders outside the layout).
+  const unsaved = useOutletContext<RefObject<boolean> | undefined>();
+  const blocker = useBlocker(() => dirty && !hosting.current && unsaved?.current !== false);
+  useEffect(() => {
+    if (!unsaved) return;
+    unsaved.current = dirty;
+    return () => {
+      unsaved.current = false;
+    };
+  }, [unsaved, dirty]);
+
+  // A reload or tab close shows the browser's own "leave site?" prompt; no custom text is possible there.
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -115,6 +129,7 @@ function QuizEditor({ quiz, hostBlocked }: { quiz: Quiz; hostBlocked: boolean })
     if (dirty && !(await save())) return;
     try {
       const { sessionId } = await api.post<{ sessionId: string; pin: string }>('/api/sessions', { quizId: quiz.id });
+      hosting.current = true;
       navigate(`/teacher/session/${sessionId}`);
     } catch (err) {
       if (err instanceof ApiError && err.code === 'quiz_invalid') {
@@ -383,6 +398,15 @@ function QuizEditor({ quiz, hostBlocked }: { quiz: Quiz; hostBlocked: boolean })
           setPendingDelete(null);
         }}
         onCancel={() => setPendingDelete(null)}
+      />
+      <ConfirmDialog
+        open={blocker.state === 'blocked'}
+        danger
+        title={t('editor.leaveTitle')}
+        body={t('editor.leaveBody')}
+        confirmLabel={t('editor.leaveConfirm')}
+        onConfirm={() => blocker.proceed?.()}
+        onCancel={() => blocker.reset?.()}
       />
     </div>
   );

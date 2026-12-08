@@ -48,6 +48,9 @@
     "deleteBody": "Bộ câu hỏi và mọi câu hỏi trong đó sẽ bị xóa. Kết quả các cuộc đua đã chạy vẫn được giữ."
   },
   "editor": {
+    "leaveTitle": "Rời trang mà chưa lưu?",
+    "leaveBody": "Các thay đổi chưa lưu sẽ mất.",
+    "leaveConfirm": "Rời trang",
     "back": "Về danh sách",
     "titleLabel": "Tên bộ câu hỏi",
     "rules": "Luật đua",
