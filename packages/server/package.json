@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "bots": "tsx scripts/bots.ts",
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
     "test": "vitest run",
