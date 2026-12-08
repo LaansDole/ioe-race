@@ -108,10 +108,10 @@ Cấu trúc: `packages/shared` (luật đua thuần TypeScript), `packages/serve
 - **`pnpm install` lỗi khi build `better-sqlite3`:** kiểm tra `node -v` là 22.12 trở lên rồi xoá thư mục `node_modules` và chạy lại `pnpm install`.
 - **Điện thoại không vào được:** kiểm tra cùng Wi-Fi, mở đúng địa chỉ IP in ra lúc khởi động (không phải `localhost`), kiểm tra tường lửa ở trên.
 - **Máy chủ bị tắt giữa lượt đua:** chạy lại `pnpm start`, đăng nhập lại; lượt đua được khôi phục ở trạng thái tạm dừng, bấm "Tiếp tục". Học sinh tải lại trang để vào lại.
-- **Quên mật khẩu giáo viên:** dừng máy chủ, chạy lệnh dưới đây ở thư mục dự án (bộ câu hỏi và kết quả được giữ nguyên), rồi mở lại `/teacher` để tạo tài khoản mới:
+- **Quên mật khẩu giáo viên:** dừng máy chủ, chạy lệnh dưới đây ở thư mục dự án (bộ câu hỏi và kết quả được giữ nguyên), rồi mở lại `/teacher` để tạo tài khoản mới. Lệnh dùng đúng cơ sở dữ liệu của `pnpm start`; nếu bạn chạy `pnpm start` với `DB_PATH` thì đặt cùng `DB_PATH` khi chạy lệnh này.
 
   ```
-  pnpm --filter @ioe-race/server exec node -e "new (require('better-sqlite3'))('../../data/ioe-race.db').prepare('DELETE FROM teacher').run()"
+  pnpm reset-teacher
   ```
 
 ---
@@ -190,4 +190,4 @@ Layout: `packages/shared` (pure race rules), `packages/server` (Fastify, Socket.
 - **`better-sqlite3` fails to build during install:** check `node -v` is 22.12 or later, delete `node_modules` and run `pnpm install` again.
 - **Phones cannot connect:** same Wi-Fi, the printed LAN address (not `localhost`), firewall as above.
 - **The server stopped mid-race:** run `pnpm start` again and log in; the race comes back paused, press Resume. Students reload the page to rejoin.
-- **Forgotten teacher password:** stop the server, run the `pnpm --filter @ioe-race/server exec node -e ...` command from the Vietnamese section in the project folder (quizzes and results are kept), then open `/teacher` to create a new account.
+- **Forgotten teacher password:** stop the server, run `pnpm reset-teacher` in the project folder (quizzes and results are kept), then open `/teacher` to create a new account. It uses the same database as `pnpm start`; if you start with `DB_PATH` set, set the same `DB_PATH` for this command.

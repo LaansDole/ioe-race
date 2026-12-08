@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { forwardsSignal } from './lib.mjs';
+import { dbPath, forwardsSignal } from './lib.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const clientDir = join(root, 'packages', 'client');
@@ -37,8 +37,5 @@ const buildCode = await runNode([viteBin, 'build'], clientDir);
 if (buildCode !== 0) process.exit(buildCode);
 
 // The server runs in packages/server; keep DB_PATH relative to where `pnpm start` was run.
-const env = {
-  ...process.env,
-  DB_PATH: resolve(process.cwd(), process.env.DB_PATH ?? join('data', 'ioe-race.db')),
-};
+const env = { ...process.env, DB_PATH: dbPath() };
 process.exit(await runNode(['--import', 'tsx', 'src/main.ts'], serverDir, env));

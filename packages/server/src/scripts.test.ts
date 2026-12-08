@@ -1,7 +1,10 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { openDb } from './db/open';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -108,6 +111,7 @@ function rootScripts(): [string, string][] {
 
 interface ScriptLib {
   forwardsSignal(signal: string, platform?: string): boolean;
+  dbPath(cwd?: string, env?: Record<string, string | undefined>): string;
 }
 
 /** scripts/lib.mjs is plain JavaScript outside this package; load it by path. */
@@ -137,5 +141,60 @@ describe('root scripts', () => {
       expect(forwardsSignal('SIGINT', platform), platform).toBe(true);
       expect(forwardsSignal('SIGTERM', platform), platform).toBe(true);
     }
+  });
+
+  it('C4: the database path is DB_PATH against the working directory, default data/ioe-race.db', async () => {
+    const { dbPath } = await scriptLib();
+    const cwd = resolve('some', 'class');
+    expect(dbPath(cwd, {})).toBe(join(cwd, 'data', 'ioe-race.db'));
+    expect(dbPath(cwd, { DB_PATH: join('elsewhere', 'race.db') })).toBe(join(cwd, 'elsewhere', 'race.db'));
+    expect(dbPath(cwd, { DB_PATH: resolve('abs', 'race.db') })).toBe(resolve('abs', 'race.db'));
+  });
+
+  describe('C4: pnpm reset-teacher', () => {
+    const script = join(ROOT, 'scripts', 'reset-teacher.mjs');
+    const run = (cwd: string, dbPath: string) =>
+      spawnSync(process.execPath, [script], { cwd, env: { ...process.env, DB_PATH: dbPath }, encoding: 'utf8' });
+    // The script reports the path through process.cwd(), which is the real path (macOS: /private/var).
+    const tempDir = () => realpathSync(mkdtempSync(join(tmpdir(), 'vedich-reset-')));
+
+    it('removes the teacher from the DB_PATH database, keeps the quizzes and says so', () => {
+      const cwd = tempDir();
+      try {
+        mkdirSync(join(cwd, 'school'));
+        const file = join(cwd, 'school', 'race.db');
+        const db = openDb(file);
+        db.prepare('INSERT INTO teacher (id, name, password_hash) VALUES (?, ?, ?)').run('t1', 'Cô Lan', 'x');
+        db.prepare('INSERT INTO quiz (id, title, settings_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?)').run('q1', 'Unit 1', '{}', 1, 1);
+        db.close();
+
+        const first = run(cwd, join('school', 'race.db'));
+        expect(first.stderr).toBe('');
+        expect(first.status).toBe(0);
+        expect(first.stdout).toContain(`Teacher account removed from ${file}`);
+        const second = run(cwd, join('school', 'race.db'));
+        expect(second.status).toBe(0);
+        expect(second.stdout).toContain('No teacher account');
+
+        const after = openDb(file);
+        expect(after.prepare('SELECT count(*) FROM teacher').pluck().get()).toBe(0);
+        expect(after.prepare('SELECT title FROM quiz').pluck().all()).toEqual(['Unit 1']);
+        after.close();
+      } finally {
+        rmSync(cwd, { recursive: true, force: true });
+      }
+    });
+
+    it('fails without creating a file when there is no database at that path', () => {
+      const cwd = tempDir();
+      try {
+        const result = run(cwd, 'missing.db');
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain(`No database at ${join(cwd, 'missing.db')}`);
+        expect(readdirSync(cwd)).toEqual([]);
+      } finally {
+        rmSync(cwd, { recursive: true, force: true });
+      }
+    });
   });
 });

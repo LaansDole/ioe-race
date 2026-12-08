@@ -11,6 +11,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "pnpm --filter @ioe-race/client build",
     "start": "node scripts/start.mjs",
+    "reset-teacher": "node scripts/reset-teacher.mjs",
     "e2e": "playwright test"
   },
   "devDependencies": {

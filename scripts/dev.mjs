@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { dbPath } from './lib.mjs';
 
 const serverDir = resolve('packages', 'server');
 let stopping = false;
@@ -16,7 +17,7 @@ const serverEnv = {
   ...process.env,
   // Same database as `pnpm start` (C6): DB_PATH is resolved against the directory `pnpm dev` runs from,
   // default <repo>/data/ioe-race.db, not packages/server/data.
-  DB_PATH: resolve(process.cwd(), process.env.DB_PATH ?? join('data', 'ioe-race.db')),
+  DB_PATH: dbPath(),
 };
 
 function startServer() {
