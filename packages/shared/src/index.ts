@@ -6,3 +6,5 @@ export * from './types';
 export * from './grading';
 export * from './publicQuestion';
 export * from './engine';
+export * from './ranking';
+export * from './results';
