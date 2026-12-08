@@ -29,6 +29,11 @@ export function registerAuthRoutes(fastify: FastifyInstance, deps: AppDeps): voi
   });
 
   fastify.post('/api/auth/setup', async (request, reply) => {
+    // First run is a race for the only teacher account, and every student is on
+    // this LAN: only the machine running the server may claim it.
+    if (request.ip !== '127.0.0.1' && request.ip !== '::1') {
+      return reply.code(403).send({ error: 'forbidden_remote' });
+    }
     const body = setupBody.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: 'bad_request' });
     if (deps.teachers.get()) return reply.code(409).send({ error: 'already_setup' });

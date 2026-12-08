@@ -114,4 +114,19 @@ describe('auth routes', () => {
       await app2.close();
     }
   });
+
+  it('setup is only allowed from this machine, not from another LAN device', async () => {
+    const remote = await app.fastify.inject({
+      method: 'POST',
+      url: '/api/auth/setup',
+      payload: { name: 'Thầy Hùng', password: 'secret12' },
+      remoteAddress: '192.168.1.50',
+    });
+    expect(remote.statusCode).toBe(403);
+    expect(remote.json()).toEqual({ error: 'forbidden_remote' });
+    expect((await me()).setupRequired).toBe(true);
+    // The documented first-run flow (open localhost on the teacher's laptop) still works.
+    const local = await post('/api/auth/setup', { name: 'Cô Lan', password: 'secret12' });
+    expect(local.statusCode).toBe(200);
+  });
 });

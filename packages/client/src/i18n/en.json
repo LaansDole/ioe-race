@@ -157,6 +157,7 @@
     "unauthenticated": "Your session has ended. Sign in again.",
     "bad_credentials": "Wrong password. Try again.",
     "locked": "Too many wrong passwords. Wait half a minute and try again.",
+    "forbidden_remote": "Open http://localhost on the teacher's laptop to create the account.",
     "already_setup": "This laptop already has a teacher account. Sign in.",
     "bad_password": "Enter a password of at least 6 characters.",
     "bad_name": "Enter your name.",
