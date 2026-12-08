@@ -36,3 +36,19 @@ describe('nickname', () => {
     expect(cleanNickname('L\u2066an\u2069\uFEFF')).toBe('Lan');
   });
 });
+
+describe('nickname: invisible characters (review A5)', () => {
+  it('strips invisible fillers and requires at least one letter or digit', () => {
+    const invisible = ['\u00AD', '\u034F', '\u115F', '\u1160', '\u17B4', '\u17B5', '\u180E', '\u2800', '\u3164', '\uFFA0'];
+    for (const ch of invisible) {
+      const hex = ch.codePointAt(0)!.toString(16);
+      expect(cleanNickname(`L${ch}an`), hex).toBe('Lan');
+      expect(validateNickname(ch.repeat(3), []), hex).toEqual({ ok: false, error: 'bad_nickname' });
+      expect(validateNickname(`An${ch}`, ['An']), hex).toEqual({ ok: false, error: 'nickname_taken' });
+    }
+    expect(validateNickname('...', [])).toEqual({ ok: false, error: 'bad_nickname' });
+    expect(validateNickname('🙂🙂', [])).toEqual({ ok: false, error: 'bad_nickname' });
+    expect(validateNickname('An 🙂', [])).toEqual({ ok: true, nickname: 'An 🙂' });
+    expect(validateNickname('7', [])).toEqual({ ok: true, nickname: '7' });
+  });
+});

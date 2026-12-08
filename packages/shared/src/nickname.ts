@@ -16,6 +16,8 @@ export function cleanNickname(raw: string): string {
   return raw
     .normalize('NFC')
     .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '')
+    // Invisible fillers: soft hyphen, grapheme joiner, Hangul fillers, Khmer inherent vowels, MVS, braille blank.
+    .replace(/[\u00ad\u034f\u115f\u1160\u17b4\u17b5\u180e\u2800\u3164\uffa0]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -38,7 +40,7 @@ export function validateNickname(
 ): { ok: true; nickname: string } | { ok: false; error: 'bad_nickname' | 'nickname_taken' } {
   const nickname = cleanNickname(raw);
   const length = [...nickname].length;
-  if (length < 1 || length > NICKNAME_MAX || isProfane(nickname)) return { ok: false, error: 'bad_nickname' };
+  if (length < 1 || length > NICKNAME_MAX || !/[\p{L}\p{N}]/u.test(nickname) || isProfane(nickname)) return { ok: false, error: 'bad_nickname' };
   const key = nickname.toLowerCase();
   if (taken.some((t) => cleanNickname(t).toLowerCase() === key)) return { ok: false, error: 'nickname_taken' };
   return { ok: true, nickname };
