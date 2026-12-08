@@ -1,0 +1,494 @@
+/* Projector. Every size is a multiple of --u (10 px at 1080p, 6.67 px at 720p); flat fills only. */
+
+.screen {
+  --u: min(calc(100vh / 108), calc(100vw / 192));
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--livery-yellow);
+  font-size: calc(2.8 * var(--u));
+}
+
+/* The stripe cut, once per view, at the one slant. */
+.screen::before {
+  content: '';
+  position: absolute;
+  inset-block: -10%;
+  left: 70%;
+  width: calc(18 * var(--u));
+  background: var(--livery-yellow-deep);
+  transform: skewX(var(--slant));
+}
+
+.screen > * {
+  position: relative;
+}
+
+.screen .t-label {
+  font-size: calc(2.8 * var(--u));
+}
+
+.screen-sound {
+  position: fixed;
+  right: calc(2 * var(--u));
+  bottom: calc(2 * var(--u));
+  min-width: 48px;
+  min-height: 44px;
+  padding: calc(0.8 * var(--u)) calc(1.6 * var(--u));
+  background: var(--paper);
+  border: var(--keyline);
+  border-radius: var(--r-control);
+  cursor: pointer;
+  font-size: calc(2.8 * var(--u));
+  font-weight: 600;
+}
+
+/* On is a mark, not only a hue: the control inverts. */
+.screen-sound[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.screen-message {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-family: var(--font-display);
+  font-size: calc(7 * var(--u));
+  font-weight: 800;
+  font-variation-settings: 'wdth' 112;
+  text-align: center;
+}
+
+/* --- Countdown: each digit replaces the last; ĐUA! holds on the full yellow field. --- */
+
+.screen-countdown {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: var(--livery-yellow);
+}
+
+.screen-countdown-digit {
+  font-family: var(--font-display);
+  font-size: calc(48 * var(--u));
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variation-settings: 'wdth' 125;
+  text-transform: uppercase;
+  animation: count-in var(--dur-count) var(--ease-out);
+}
+
+@keyframes count-in {
+  from {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+/* --- Lobby: PIN on a plate beside the QR; joined cars parked side-on below. --- */
+
+.lobby {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: calc(4 * var(--u));
+  height: 100%;
+  padding: calc(5 * var(--u)) calc(6 * var(--u)) calc(8 * var(--u));
+}
+
+.lobby-join {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+}
+
+.lobby-pin {
+  display: grid;
+  justify-items: start;
+  gap: calc(1 * var(--u));
+}
+
+.lobby-pin-plate {
+  padding: 0 calc(3 * var(--u));
+  background: var(--paper);
+  border: var(--keyline);
+  border-radius: var(--r-plate);
+  font-size: calc(20 * var(--u));
+  line-height: 1.15;
+}
+
+.lobby-url {
+  font-size: calc(3.6 * var(--u));
+}
+
+.lobby-qr {
+  flex: none;
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+  border: var(--keyline);
+}
+
+.lobby-count {
+  display: grid;
+  justify-items: center;
+  margin-left: auto;
+}
+
+.lobby-count .t-display {
+  font-size: calc(14 * var(--u));
+}
+
+.lobby-waiting {
+  font-size: calc(3.6 * var(--u));
+}
+
+.lobby-cars {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-content: start;
+  gap: calc(1.6 * var(--u)) calc(1.2 * var(--u));
+}
+
+.lobby-car {
+  display: grid;
+  justify-items: center;
+  gap: calc(0.4 * var(--u));
+  min-width: 0;
+  animation: drive-in var(--dur-state) var(--ease-out);
+}
+
+.lobby-car .car {
+  width: calc(12 * var(--u));
+  height: calc(4.4 * var(--u));
+}
+
+.lobby-car .plate {
+  height: calc(4 * var(--u));
+  font-size: calc(2.8 * var(--u));
+}
+
+.lobby-car .plate-number,
+.lobby-car .plate-name {
+  font-size: calc(2.8 * var(--u));
+}
+
+.lobby-cars[data-crowded='true'] {
+  gap: calc(0.8 * var(--u)) calc(1.2 * var(--u));
+}
+
+.lobby-cars[data-crowded='true'] .car {
+  width: calc(9 * var(--u));
+  height: calc(3.3 * var(--u));
+}
+
+@keyframes drive-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-8 * var(--u)));
+  }
+}
+
+/* --- Race: ink HUD band, the track on the left 76 %, the top 5 on the right 24 %. --- */
+
+.race {
+  display: grid;
+  grid-template: calc(14 * var(--u)) minmax(0, 1fr) / 76fr 24fr;
+  height: 100%;
+}
+
+.race-hud {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  padding-inline: calc(4 * var(--u));
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.race-fact {
+  display: grid;
+  gap: calc(0.4 * var(--u));
+}
+
+.race-clock {
+  font-size: calc(9 * var(--u));
+}
+
+.race-fact--pin {
+  margin-left: auto;
+  justify-items: end;
+}
+
+.race-fact--pin .t-numeral {
+  font-size: calc(3.6 * var(--u));
+}
+
+.race-track-region {
+  position: relative;
+  min-width: 0;
+  padding: calc(2 * var(--u)) calc(3 * var(--u)) calc(8 * var(--u));
+}
+
+.race-paused {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--paper);
+}
+
+.race-paused::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0.55;
+}
+
+.race-paused .t-headline {
+  position: relative;
+  padding: calc(2 * var(--u)) calc(8 * var(--u));
+  background: var(--ink);
+  font-size: calc(9 * var(--u));
+}
+
+/* --- Track. Whole Lane Rule: lanes are 1/--lanes tall, pitches 1/(--n + 1) wide, nothing in between. --- */
+
+.track {
+  display: grid;
+  grid-template-rows: calc(5 * var(--u)) minmax(0, 1fr) calc(4 * var(--u));
+  height: 100%;
+}
+
+.track-numbers {
+  position: relative;
+}
+
+.track-numbers span {
+  position: absolute;
+  bottom: calc(0.6 * var(--u));
+  font-size: calc(3.6 * var(--u));
+  transform: translateX(-50%);
+}
+
+.track-surface {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--concrete);
+  border-block: var(--keyline);
+}
+
+.track-lane {
+  flex: 1;
+  border-bottom: 1px dashed var(--line);
+}
+
+.track-lane:nth-child(even) {
+  background: var(--concrete-2);
+}
+
+.track-start {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: calc(0.4 * var(--u));
+  background: var(--ink);
+}
+
+/* Furniture: the gates sit behind the cars at 35 %. */
+.track-gate {
+  position: absolute;
+  inset-block: 0;
+  width: calc(0.8 * var(--u));
+  margin-left: calc(-0.4 * var(--u));
+  opacity: 0.35;
+}
+
+.track-gate svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.track-finish {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 32px;
+  height: 100%;
+}
+
+/* The wrapper spans the track, so the translate percentage is in track widths and --x is in pitches. */
+.track-car {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--lane) * 100% / var(--lanes));
+  display: flex;
+  align-items: center;
+  gap: calc(0.6 * var(--u));
+  height: calc(100% / var(--lanes));
+  padding-left: calc(0.8 * var(--u));
+  pointer-events: none;
+  transform: translateX(calc(var(--x) / (var(--n) + 1) * 100%));
+  transition: transform var(--dur-drive) var(--ease-out);
+}
+
+.track-car .car {
+  flex: none;
+  width: calc(100% / (var(--n) + 1) * 0.8);
+  max-height: 80%;
+}
+
+.track-car-number {
+  flex: none;
+  padding: 0 calc(0.6 * var(--u));
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-full);
+  font-size: calc(2.8 * var(--u));
+  line-height: 1.3;
+}
+
+/* Nickname Rule: Be Vietnam Pro 600, truncated, never uppercased. */
+.track-car-name {
+  max-width: calc(22 * var(--u));
+  overflow: hidden;
+  font-size: calc(2.8 * var(--u));
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-captions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* --- Top 5: rows reorder by translating (FLIP, played by useFlip). --- */
+
+.top5 {
+  display: grid;
+  align-content: start;
+  gap: calc(2 * var(--u));
+  min-width: 0;
+  padding: calc(4 * var(--u)) calc(3 * var(--u)) 0 0;
+}
+
+.top5 ol {
+  display: grid;
+  gap: calc(1.6 * var(--u));
+}
+
+.flip-row {
+  display: flex;
+  align-items: center;
+  gap: calc(1.2 * var(--u));
+  min-width: 0;
+  transition: transform var(--dur-state) var(--ease-out);
+}
+
+.top5-rank {
+  flex: none;
+  width: calc(4 * var(--u));
+  font-size: calc(5 * var(--u));
+}
+
+.flip-row .plate {
+  min-width: 0;
+}
+
+/* --- Podium: third, second, first rise in that order, 400 ms apart. --- */
+
+.podium {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) 32px;
+  height: 100%;
+  padding-top: calc(5 * var(--u));
+}
+
+.podium-title {
+  font-size: calc(12 * var(--u));
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.podium-steps {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: calc(2 * var(--u));
+  overflow: hidden;
+}
+
+.podium-step {
+  display: grid;
+  justify-items: center;
+  width: calc(56 * var(--u));
+  animation: rise var(--dur-gate) var(--ease-out) backwards;
+}
+
+.podium-step .car {
+  width: calc(30 * var(--u));
+  height: calc(11 * var(--u));
+}
+
+.podium-block {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  width: 100%;
+  height: calc(22 * var(--u));
+  padding: calc(1 * var(--u)) calc(2 * var(--u));
+  background: var(--paper);
+  border: var(--keyline);
+  border-bottom: 0;
+}
+
+.podium-step[data-rank='1'] .podium-block {
+  height: calc(36 * var(--u));
+}
+
+.podium-step[data-rank='2'] .podium-block {
+  height: calc(28 * var(--u));
+}
+
+.podium-step[data-rank='1'] {
+  animation-delay: 800ms;
+}
+
+.podium-step[data-rank='2'] {
+  animation-delay: 400ms;
+}
+
+.podium-rank {
+  font-size: calc(9 * var(--u));
+}
+
+.podium-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: calc(7 * var(--u));
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.podium-chequer {
+  width: 100%;
+  height: 32px;
+  border-top: var(--keyline);
+}

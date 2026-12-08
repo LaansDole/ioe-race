@@ -44,7 +44,8 @@ describe('locale files', () => {
   it('has no empty string, no exclamation mark and no plural suffix', () => {
     for (const [key, value] of [...Object.entries(vi), ...Object.entries(en)]) {
       expect(value.trim(), key).not.toBe('');
-      expect(value, key).not.toContain('!');
+      // The start call is the one exclamation DESIGN.md asks for (Motion: `ĐUA!`).
+      if (key !== 'screen.go') expect(value, key).not.toContain('!');
       expect(key, key).not.toMatch(/_(one|other|zero|few|many)$/);
     }
   });

@@ -225,5 +225,23 @@
     "finalRank": "Your rank",
     "you": "You",
     "barriers": "{{n}}/{{total}} barriers"
+  },
+  "screen": {
+    "joinOnPhone": "Join on your phone",
+    "pin": "PIN",
+    "qr": "QR code to join the race",
+    "cars": "Cars in",
+    "waiting": "Waiting for the teacher to start",
+    "go": "Go!",
+    "raceClock": "Race time",
+    "finished": "Finished",
+    "start": "Start",
+    "finish": "Finish",
+    "leaders": "Leaders",
+    "paused": "Paused",
+    "podium": "Finish",
+    "sound": "Sound",
+    "connecting": "Connecting...",
+    "notFound": "This race was not found."
   }
 }

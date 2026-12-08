@@ -225,5 +225,23 @@
     "finalRank": "Hạng của bạn",
     "you": "Bạn",
     "barriers": "{{n}}/{{total}} rào"
+  },
+  "screen": {
+    "joinOnPhone": "Vào bằng điện thoại",
+    "pin": "Mã PIN",
+    "qr": "Mã QR để vào cuộc đua",
+    "cars": "Xe đã vào",
+    "waiting": "Chờ giáo viên bắt đầu",
+    "go": "Đua!",
+    "raceClock": "Giờ đua",
+    "finished": "Đã về đích",
+    "start": "Xuất phát",
+    "finish": "Về đích",
+    "leaders": "Dẫn đầu",
+    "paused": "Tạm dừng",
+    "podium": "Về đích",
+    "sound": "Âm thanh",
+    "connecting": "Đang kết nối...",
+    "notFound": "Không tìm thấy cuộc đua này."
   }
 }

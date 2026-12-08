@@ -13,3 +13,16 @@ export function Chequer({ className, square = 12 }: { className?: string; square
     </svg>
   );
 }
+
+/** Boom-gate furniture seen from above: gate-red and paper bands down a vertical bar. Size it with CSS. */
+export function GateBands({ className, band = 10 }: { className?: string; band?: number }) {
+  const id = useId();
+  return (
+    <svg className={className} aria-hidden="true" style={{ color: 'var(--gate-red)', background: 'var(--paper)' }}>
+      <pattern id={id} width={band * 2} height={band * 2} patternUnits="userSpaceOnUse">
+        <rect width={band * 2} height={band} fill="currentColor" />
+      </pattern>
+      <rect width="100%" height="100%" fill={`url(#${id})`} />
+    </svg>
+  );
+}
