@@ -75,3 +75,88 @@ Dependency versions and CVEs (fastify, @fastify/static, socket.io, papaparse —
 ## Gates
 
 Run after all fixes, output pasted in the run report: `pnpm test`, `pnpm typecheck`, `pnpm build` (no >500 kB warning), `pnpm e2e` (Chromium), `pnpm exec playwright test -c playwright.webkit.config.ts`.
+
+## Round 2 (independent reviewers)
+
+A second pass by independent reviewers over the state after round 1 (`18ad734`), split into three dispatches: A (shared + server), B (client), C (tooling + docs). Each accepted item was fixed with a test where one is possible and committed on its own or with its direct neighbours. Hashes are from `git log 18ad734..HEAD`.
+
+Round 2 supersedes three round 1 entries above: "Teacher session never expires" (now A10), the `role="timer"` follow-up (now B10), and the nits on `Math.random` PINs (A19), HEAD on SPA routes (A13) and dev Vite `host: true` (A16).
+
+### A. Shared + server
+
+| Item | Finding | Status |
+| --- | --- | --- |
+| A1 [P1] | Fill answers: curly and straight apostrophes/quotes graded as different | fixed, `c7fc2ad` |
+| A2 | Trailing end punctuation counted as wrong; old/new Vietnamese tone placement (hòa/hoà) differed | fixed, `c7fc2ad` |
+| A3 | Order chips could arrive already in the accepted order (case-sensitive scramble check) | fixed, `30afded` |
+| A4 | Duplicate or empty mc option ids accepted; JSON import kept duplicates | fixed, `e48186d` |
+| A5 | Invisible filler characters allowed in nicknames | fixed, `3319b70` |
+| A6 | A true/false barrier without a backup re-issues the same question | skipped: by design. The time penalty already applies and the editor warns the teacher (`no_backups`). |
+| A7 [P1] | Per-address login lockout bypassed by concurrent requests | fixed, `e2c67d7` |
+| A8 | Login lockout map was module-level, never evicted, shared between app instances | fixed, `e2c67d7` |
+| A9 | `isLocalAddress` missed IPv4-mapped, zoned and 127/8 addresses | fixed, `8c19fdd` |
+| A10 | Teacher sessions never expired | fixed, `e6f090d` (12 h idle, 7 days absolute; other devices' sessions are kept) |
+| A11 | Numeric mc answer always read as a position, even when it is another option's text | fixed, `90d8b96` (`ambiguous_answer`) |
+| A12 | 413 answered as `bad_request`; no explicit body limit on import and save | fixed, `7390c54` |
+| A13 | Missing assets and files answered with the app shell; HEAD on client routes got a JSON 404 | fixed, `a03a89e` |
+| A14 | A database from a newer schema version opened without complaint | fixed, `f1a53f8` |
+| A15 | No framing, sniffing or referrer headers | fixed, `c69abb3` |
+| A16 | Dev only: Vite on the LAN made every device reach the API as loopback | fixed with a deviation, `bfe714f` (below) |
+| A17 | Answers after the question deadline were graded until the next 100 ms tick | fixed, `e52e184` |
+| A18 | A kicked nickname could rejoin the same session | fixed, `cdbdc52` |
+| A19 | PIN guessing not throttled; PINs from `Math.random` | fixed with a deviation, `2b5b801` (below) |
+| A20 | Sessions never evicted from memory; stale lobbies restored for ever | fixed, `aedad3a` |
+| A21 | Host rights on an open socket survived logout | fixed, `f8b2db1` |
+| A22 | CSV export delimiter for Excel under a vi-VN locale | skipped: an unverified inference, not reproduced in Excel. The export stays UTF-8 with BOM and commas. Revisit with a real vi-VN Excel install. |
+| A23 | Bots: `--count`/`--accuracy` not validated; an answer in flight was resent after a pause | fixed, `872d417` |
+
+Deviations from the reviewers' proposed fixes:
+
+- **A16.** The finding assumed Vite's proxy adds `x-forwarded-for`; it does not unless `xfwd` is set, so the fix turns `xfwd` on for `/api` and `/socket.io`. The setup route then refuses a forwarded request only when some hop is not this machine (all-hops-local check), instead of refusing every request that carries the header: otherwise the teacher could not create the account through `pnpm dev` at all. Vite listens on localhost unless `VEDICH_DEV_LAN=1`.
+- **A19.** Wrong PINs are counted per handshake address only (10 in 60 s, then `rate_limited` and the socket is dropped), not also per socket: a per-socket count is reset by reconnecting and adds nothing over the per-address one. Caveat: devices behind one NAT or one school proxy share an address and therefore share the allowance, so a classroom of mistyped PINs behind such a gateway can lock itself out for up to a minute.
+
+### B. Client
+
+| Item | Finding | Status |
+| --- | --- | --- |
+| B1 [P1] | Unsaved editor changes lost on in-app navigation and logout | fixed, `e08283c` (data router + `useBlocker`) |
+| B2 [P1] | A 401 during save redirected to login and dropped the draft | fixed, `bc7f3ed` (per-tab stash, offered back) |
+| B3 | Save race: Host enabled while saving, revision could move backwards | fixed, `bc7f3ed` |
+| B4 | No client limits matching the server schema; save error code discarded | fixed, `bc7f3ed` |
+| B5 | Missing `already_bound` text; new server codes without vi/en text | fixed, `772fb09` |
+| B6 | Quiz list error banner never cleared | fixed, `82e359a` |
+| B7 | Import: unreadable file not reported; the same file could not be picked twice | fixed, `0f81827` (test corrected in `703391c`) |
+| B8 | Socket `unauthenticated` left the teacher stuck on the session page | fixed, `a1b3947` |
+| B9 | Reduced motion froze the question timer bar | fixed, `925aac8` |
+| B10 | `aria-label` on a timer element with no role | fixed, `780067c` |
+| B11 | Sound stayed silent after a reload (suspended `AudioContext`) | fixed, `a97240c` |
+| B12 | Projector showed nothing when its socket dropped | fixed, `dfea120` |
+| B13 | Projector opened during the countdown skipped 3-2-1 and froze | fixed, `dfea120` |
+| B14 | A kick re-packed the lanes and cars jumped | fixed, `4284c4a` |
+| B15 | Stale FLIP measurements after layout shifts | fixed, `624ea4a` |
+| B16 | Submit enabled while offline or paused; a failed send was silent | fixed, `a779bbc` |
+| B17 | Focus lost on every new question | fixed, `a779bbc` |
+| B18 | Client clocks anchored on `Date.now` | fixed, `dfea120` (`performance.now`) |
+| B19 | A shared device silently resumed the previous student | fixed, `a779bbc` (asks first) |
+
+### C. Tooling + docs
+
+| Item | Finding | Status |
+| --- | --- | --- |
+| C1 | `pnpm dev` on Windows: stopping killed only the `cmd.exe` wrapper around Vite | fixed, `457904e` (Vite runs as a node child, no shell) |
+| C2 | `pnpm start` forwarded Ctrl+C to a child that Windows had already signalled | fixed, `b7133c8` |
+| C3 | Server package `dev`/`start` scripts opened a second database under `packages/server/data` | fixed, `7bd9bc0` (scripts removed; `bots` kept) |
+| C4 | The documented password reset ignored `DB_PATH` | fixed, `711e658` (`pnpm reset-teacher`) |
+| C5 | Load spec leaked the projector window and 40 bot sockets on failure; no skip without a display | fixed, `4be09dc` |
+| C6 | E2E database path relative to the working directory; reset as a side effect of loading the config | fixed with a deviation, `c37443d` (below) |
+| C7 | Pages workflow used movable action tags and copied PNGs that do not exist | fixed, `3a05ab4` |
+| C8 | Demo page: results step labelled 9.1, bots command without `--accuracy 0.7` | fixed, `e7b92cd` |
+| C9 | This section | this commit |
+
+Deviation and limits:
+
+- **C6.** The reviewers asked for the reset in Playwright's `globalSetup`. Playwright 1.65 starts `webServer` before `globalSetup`, so the database would be deleted under the running server (and the delete fails outright on Windows). The reset is `e2e/reset-db.mjs`, run by the `webServer` command immediately before `pnpm start` with the same absolute `DB_PATH`; it no longer runs for `playwright test --list` or in workers, and reports a file still held open (`EBUSY`/`EPERM`) in plain words.
+- **C1, C2.** Not run on Windows. C1 is covered by a check that no root script starts a child through a shell or `pnpm`, plus a macOS run of `pnpm dev` (Vite and the API answered, both ports free after Ctrl+C). C2 is covered by a unit test of the forwarding rule for `win32`, `darwin` and `linux`.
+- **C7.** The four SHAs are what the `v4`/`v5`/`v3`/`v4` tags of `actions/checkout`, `configure-pages`, `upload-pages-artifact` and `deploy-pages` pointed to on 2026-12-08 (`gh api repos/actions/<repo>/git/ref/tags/<tag>`). Permissions were already the minimum Pages needs (`contents: read`, `pages: write`, `id-token: write`) and are unchanged.
+
+Gates after round 2, output in the run report: `pnpm test`, `pnpm typecheck`, `pnpm build` (no >500 kB warning), `pnpm e2e`, `pnpm exec playwright test -c playwright.webkit.config.ts`.
