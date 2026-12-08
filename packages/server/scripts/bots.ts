@@ -81,6 +81,8 @@ export async function runBots(opts: BotOptions): Promise<BotReport> {
       let playerId = '';
       let current: QuestionMsg | null = null;
       let lastAt = 0;
+      /** The question whose answer is in flight or was taken; it is not answered a second time. */
+      let answeredId: string | null = null;
       let timer: NodeJS.Timeout | undefined;
       let over = false;
 
@@ -96,12 +98,13 @@ export async function runBots(opts: BotOptions): Promise<BotReport> {
       const schedule = () => {
         clearTimeout(timer);
         const msg = current;
-        if (!msg || over) return;
+        if (!msg || over || msg.question.id === answeredId) return;
         const delay = minDelayMs + rng() * (maxDelayMs - minDelayMs);
         const wait = Math.max(delay, RATE_LIMIT_MS + 50 - (Date.now() - lastAt));
         timer = setTimeout(async () => {
           const answer = chooseAnswer(msg.question, byPrompt.get(msg.question.prompt), rng() < accuracy, rng);
           lastAt = Date.now();
+          answeredId = msg.question.id;
           opts.onAnswerSent?.(playerId);
           report.answers++;
           // The answer that ends the race is followed by raceEnd before its ack; stop() then closes
@@ -109,7 +112,11 @@ export async function runBots(opts: BotOptions): Promise<BotReport> {
           const ack = (await socket
             .emitWithAck('answer', { questionId: msg.question.id, answer })
             .catch(() => null)) as Ack | null;
-          if (!ack || ack.ok || ack.error === 'not_running') return; // not_running: re-sent when the race resumes
+          // expired: the server already applied the timeout and sent the next question.
+          if (!ack || ack.ok || ack.error === 'expired') return;
+          // Refused without being judged: this question may be answered again.
+          if (answeredId === msg.question.id) answeredId = null;
+          if (ack.error === 'not_running') return; // re-sent when the race resumes
           if (ack.error === 'rate_limited') schedule();
           else report.errors.push(`${nickname}: answer: ${ack.error}`);
         }, wait);
@@ -124,6 +131,7 @@ export async function runBots(opts: BotOptions): Promise<BotReport> {
       });
       socket.on('question', (msg: QuestionMsg) => {
         current = msg;
+        answeredId = null; // a re-issued question has the same id and is a new turn
         schedule();
       });
       socket.on('state', (msg: StateMsg) => {
@@ -145,34 +153,44 @@ export async function runBots(opts: BotOptions): Promise<BotReport> {
 const USAGE = `Usage: pnpm bots -- --pin <123456> [--url http://localhost:3000] [--count 40] [--quiz quiz.json] [--accuracy 0.8]
 
 Joins <count> bot players to the lobby with that PIN and answers until the race ends.
---quiz is a quiz exported from the teacher console (JSON); without it the bots guess.`;
+--quiz is a quiz exported from the teacher console (JSON); without it the bots guess.
+--count is a whole number from 1 up; --accuracy is between 0 and 1.`;
 
-async function main(argv: string[]): Promise<number> {
-  const { values } = parseArgs({
-    // pnpm may pass the "--" separator through; drop it so the flags after it still parse.
-    args: argv.filter((a) => a !== '--'),
-    options: {
-      url: { type: 'string', default: 'http://localhost:3000' },
-      pin: { type: 'string' },
-      count: { type: 'string', default: '40' },
-      quiz: { type: 'string' },
-      accuracy: { type: 'string', default: '0.8' },
-      help: { type: 'boolean', short: 'h' },
-    },
-  });
+export async function main(argv: string[]): Promise<number> {
+  let values;
+  try {
+    ({ values } = parseArgs({
+      // pnpm may pass the "--" separator through; drop it so the flags after it still parse.
+      args: argv.filter((a) => a !== '--'),
+      options: {
+        url: { type: 'string', default: 'http://localhost:3000' },
+        pin: { type: 'string' },
+        count: { type: 'string', default: '40' },
+        quiz: { type: 'string' },
+        accuracy: { type: 'string', default: '0.8' },
+        help: { type: 'boolean', short: 'h' },
+      },
+    }));
+  } catch {
+    // An unknown flag, or a value such as "--count -3" that parseArgs reads as a flag.
+    console.error(USAGE);
+    return 2;
+  }
   if (values.help) {
     console.log(USAGE);
     return 0;
   }
-  if (!values.pin) {
+  const count = Number(values.count);
+  const accuracy = Number(values.accuracy);
+  if (!values.pin || !Number.isInteger(count) || count < 1 || !(accuracy >= 0 && accuracy <= 1)) {
     console.error(USAGE);
     return 2;
   }
   const report = await runBots({
     url: values.url,
     pin: values.pin,
-    count: Number(values.count),
-    accuracy: Number(values.accuracy),
+    count,
+    accuracy,
     key: values.quiz ? (JSON.parse(readFileSync(values.quiz, 'utf8')) as QuizInput) : undefined,
   });
   console.log(JSON.stringify(report, null, 2));
