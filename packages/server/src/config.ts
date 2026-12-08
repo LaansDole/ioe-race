@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { randomPin } from './race/pin';
 
 /** packages/client/dist, resolved from this file so the working directory does not matter. */
 const BUILT_CLIENT_DIR = fileURLToPath(new URL('../../client/dist/', import.meta.url));
@@ -17,6 +18,8 @@ export interface AppConfig {
   /** Wall clock; injected so tests can control it. */
   now: () => number;
   rng: () => number;
+  /** Draws the session PIN: an integer in [0, 1_000_000). Cryptographic by default; injectable for tests. */
+  randomPin: () => number;
   /** Directory of the built SPA, or null when the client has not been built. */
   clientDir: string | null;
 }
@@ -34,6 +37,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     tickMs: 100,
     now: Date.now,
     rng: Math.random,
+    randomPin,
     clientDir: existsSync(join(BUILT_CLIENT_DIR, 'index.html')) ? BUILT_CLIENT_DIR : null,
   };
 }

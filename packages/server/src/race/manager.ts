@@ -112,7 +112,7 @@ export class SessionManager {
     const taken = new Set([...this.live.values()].filter((s) => s.status !== 'ended').map((s) => s.pin));
     const s: LiveSession = {
       id: newId(),
-      pin: generatePin(taken, this.deps.config.rng),
+      pin: generatePin(taken, this.deps.config.randomPin),
       snapshot,
       race: createRace(snapshot),
       clock: new RaceClock(this.deps.config.now),

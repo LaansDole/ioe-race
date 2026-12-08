@@ -204,3 +204,12 @@ it('A18: a kicked nickname cannot rejoin that session', () => {
   // The ban is for that race only.
   expect(h.manager.join(h.host(h.seed()).pin, 'Minh').ok).toBe(true);
 });
+
+it('A19: PINs are not drawn from the race rng', () => {
+  // Both harnesses seed config.rng identically; PINs drawn from it would repeat.
+  const pins = () => {
+    const h = createHarness();
+    return [1, 2, 3].map(() => h.host(h.seed()).pin);
+  };
+  expect(pins()).not.toEqual(pins());
+});

@@ -31,3 +31,11 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ PORT: 'abc' })).toThrow('Invalid PORT: abc');
   });
 });
+
+it('A19: randomPin draws integers below one million', () => {
+  const { randomPin } = loadConfig({ DB_PATH: ':memory:' });
+  for (let i = 0; i < 50; i++) {
+    const n = randomPin();
+    expect(Number.isInteger(n) && n >= 0 && n < 1_000_000).toBe(true);
+  }
+});

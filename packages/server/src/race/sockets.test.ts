@@ -195,3 +195,45 @@ it('connect changes are rebroadcast: lobby while in the lobby, progress during t
     barrier: 0,
   });
 });
+
+it('A19: ten wrong PINs in a minute from one address get rate_limited and disconnected, until the window passes', async () => {
+  let now = 1_700_000_000_000;
+  const c = await createTestApp({ now: () => now });
+  try {
+    const quiz = seedQuiz(c.app);
+    const { pin } = await hostSession(c, quiz.id);
+    const wrong = pin === '000000' ? '000001' : '000000';
+    const guesser = await connectPlayer(c.url);
+    for (let i = 0; i < 10; i++) {
+      now += 1_000;
+      expect(await emitAck(guesser, 'join', { pin: wrong, nickname: 'An' })).toEqual({ ok: false, error: 'bad_pin' });
+    }
+    // The eleventh try is not even looked at, right PIN or not, on this socket or a new one from the same address.
+    expect(await emitAck(guesser, 'join', { pin, nickname: 'An' })).toEqual({ ok: false, error: 'rate_limited' });
+    await gone(guesser);
+    const second = await connectPlayer(c.url);
+    expect(await emitAck(second, 'join', { pin, nickname: 'An' })).toEqual({ ok: false, error: 'rate_limited' });
+    await gone(second);
+    expect(c.app.sessions.snapshot((await hostSessionId(c, pin))).players).toEqual([]);
+
+    now += 51_000; // 60 s after the first wrong PIN, but not after the others
+    const third = await connectPlayer(c.url);
+    expect(await emitAck(third, 'join', { pin, nickname: 'An' })).toMatchObject({ ok: true });
+    // Other join errors are not PIN guesses.
+    for (let i = 0; i < 12; i++) {
+      expect(await emitAck(third, 'join', { pin, nickname: 'An' })).toEqual({ ok: false, error: 'already_bound' });
+    }
+  } finally {
+    await c.close();
+  }
+});
+
+/** Resolves once the server has dropped the socket. */
+const gone = (socket: { connected: boolean; once(event: 'disconnect', fn: () => void): unknown }) =>
+  socket.connected ? new Promise<void>((resolve) => socket.once('disconnect', () => resolve())) : Promise.resolve();
+
+/** The id of the unfinished session with this PIN. */
+async function hostSessionId(c: TestApp, pin: string): Promise<string> {
+  const row = c.app.deps.db.prepare('SELECT id FROM session WHERE pin = ?').pluck().get(pin);
+  return row as string;
+}

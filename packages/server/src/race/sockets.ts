@@ -2,12 +2,18 @@ import type { Server, Socket } from 'socket.io';
 import type { Ack, JoinAck, ResumeAck } from '@ioe-race/shared';
 import { sidFromCookieHeader } from '../auth/guard';
 import type { AuthSessions } from '../auth/sessions';
+import type { AppConfig } from '../config';
 import { rooms, type SessionManager } from './manager';
 
 export interface SocketDeps {
   sessions: SessionManager;
   auth: AuthSessions;
+  config: Pick<AppConfig, 'now'>;
 }
+
+/** A 6-digit PIN is a small space: this many wrong PINs from one address inside the window end the guessing. */
+export const PIN_FAILURE_LIMIT = 10;
+export const PIN_FAILURE_WINDOW_MS = 60_000;
 
 type Reply = (ack: Ack) => void;
 
@@ -27,6 +33,19 @@ function str(payload: unknown, key: string): string {
 
 export function attachSockets(io: Server, deps: SocketDeps): void {
   const { sessions } = deps;
+
+  // ponytail: keyed by handshake address only. A per-socket count adds nothing, since a socket's
+  // misses are its address's misses; phones behind one NAT address share the limit.
+  const badPins = new Map<string, number[]>();
+  const recentBadPins = (address: string): number[] => {
+    const now = deps.config.now();
+    for (const [key, times] of badPins) {
+      const fresh = times.filter((t) => now - t < PIN_FAILURE_WINDOW_MS);
+      if (fresh.length > 0) badPins.set(key, fresh);
+      else badPins.delete(key);
+    }
+    return badPins.get(address) ?? [];
+  };
 
   io.use((socket, next) => {
     const auth = (socket.handshake.auth ?? {}) as { role?: unknown; sessionId?: unknown };
@@ -80,8 +99,18 @@ export function attachSockets(io: Server, deps: SocketDeps): void {
         const gone = !old || old.status === 'ended' || !old.race.players[bound.playerId];
         if (!gone) return reply({ ok: false, error: 'already_bound' });
       }
+      const address = socket.handshake.address;
+      const misses = recentBadPins(address);
+      if (misses.length >= PIN_FAILURE_LIMIT) {
+        reply({ ok: false, error: 'rate_limited' });
+        socket.disconnect(true);
+        return;
+      }
       const r = sessions.join(str(payload, 'pin'), str(payload, 'nickname'));
-      if (!r.ok) return reply(r);
+      if (!r.ok) {
+        if (r.error === 'bad_pin') badPins.set(address, [...misses, deps.config.now()]);
+        return reply(r);
+      }
       bind(r.sessionId, r.player.id);
       const ack: Ack<JoinAck> = { ok: true, playerToken: r.playerToken, player: r.player, session: r.session };
       reply(ack);
