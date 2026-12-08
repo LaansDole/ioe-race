@@ -125,18 +125,29 @@
 }
 
 .issue-list li {
-  padding-left: var(--sp-3);
+  position: relative;
+  padding-left: calc(var(--sp-3) + 8px + var(--sp-2));
   font-size: 0.9375rem;
   line-height: 1.45;
 }
 
-/* Errors and warnings sit under separate headings; the rule is a second signal, not the only one. */
-.issue-list li[data-kind='error'] {
-  border-left: 4px solid var(--penalty-red);
+/* Mark, Not Hue: kind is a stamped square (solid = error, hollow = warning),
+   greyscale-readable, instead of a side-tab border. Headings already separate the lists. */
+.issue-list li::before {
+  content: '';
+  position: absolute;
+  left: var(--sp-3);
+  top: 0.45em;
+  width: 8px;
+  height: 8px;
 }
 
-.issue-list li[data-kind='warning'] {
-  border-left: 4px solid var(--ink-3);
+.issue-list li[data-kind='error']::before {
+  background: var(--penalty-red);
+}
+
+.issue-list li[data-kind='warning']::before {
+  border: 2px solid var(--ink-3);
 }
 
 .issue-list a {
