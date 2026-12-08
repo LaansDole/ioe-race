@@ -1,8 +1,37 @@
 import type { AnswerInput, AnswerKey } from './types';
 
-/** NFC-compose, trim, collapse inner whitespace, lowercase. */
+const TONED = { a: 'àáảãạ', e: 'èéẻẽẹ', y: 'ỳýỷỹỵ', o: 'òóỏõọ', u: 'ùúủũụ' };
+
+/**
+ * Vietnamese writes the tone of an open oa/oe/uy syllable in two places: old style
+ * on the first vowel (hòa, khỏe, thúy), new style on the second (hoà, khoẻ, thuý).
+ * Canonical form here: old style. Only the end of a word is touched; with a final
+ * consonant (hoàn, thuyền) both styles already agree.
+ */
+function oldStyleTones(s: string): string {
+  return s.replace(/o([àáảãạèéẻẽẹ])(?!\p{L})|u([ỳýỷỹỵ])(?!\p{L})/gu, (_m, afterO?: string, afterU?: string) => {
+    if (afterU) return TONED.u[TONED.y.indexOf(afterU)] + 'y';
+    const base = TONED.a.includes(afterO!) ? 'a' : 'e';
+    return TONED.o[TONED[base].indexOf(afterO!)] + base;
+  });
+}
+
+/**
+ * The one text comparison form, for grading and for quiz validation: NFC, lowercase,
+ * whitespace collapsed, typographic apostrophes/quotes/dashes folded to ASCII (phones
+ * insert them), old-style Vietnamese tone placement, trailing end punctuation dropped.
+ */
 export function normalizeText(s: string): string {
-  return s.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  const folded = s
+    .normalize('NFC')
+    .replace(/[\u2018\u2019\u02BC\u2032\u0060\u00B4]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    .replace(/[\s.!?,;:]+$/, '')
+    .trim();
+  return oldStyleTones(folded);
 }
 
 /** Server-side grading. Never throws; anything malformed is simply wrong. */

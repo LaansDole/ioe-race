@@ -60,3 +60,38 @@ describe('grade', () => {
     expect(grade({ type: 'mc', optionId: 'a' }, { type: 'fill', text: 'a' })).toBe(false);
   });
 });
+
+describe('normalizeText: punctuation and Vietnamese tone placement (review A1, A2)', () => {
+  it('A1: curly and straight apostrophes, quotes and dashes grade the same in both directions', () => {
+    expect(grade({ type: 'fill', accepted: ['don\u2019t'] }, { type: 'fill', text: "don't" })).toBe(true);
+    expect(grade({ type: 'fill', accepted: ["don't"] }, { type: 'fill', text: 'don\u2019t' })).toBe(true);
+    for (const q of ['\u2018', '\u02BC', '\u2032', '\u0060', '\u00B4']) {
+      expect(normalizeText(`it${q}s`), q).toBe("it's");
+    }
+    expect(normalizeText('\u201Chi\u201D')).toBe('"hi"');
+    expect(normalizeText('well\u2013known well\u2014known')).toBe('well-known well-known');
+    const order = { type: 'order' as const, orders: [['I', 'don\u2019t', 'know']] };
+    expect(grade(order, { type: 'order', words: ['I', "don't", 'know'] })).toBe(true);
+  });
+
+  it('A2a: trailing end punctuation on either side does not make an answer wrong', () => {
+    expect(grade({ type: 'fill', accepted: ['apple'] }, { type: 'fill', text: 'apple.' })).toBe(true);
+    expect(grade({ type: 'fill', accepted: ['apple.'] }, { type: 'fill', text: 'apple' })).toBe(true);
+    expect(grade({ type: 'fill', accepted: ['Really?!'] }, { type: 'fill', text: 'really ;:,' })).toBe(true);
+    // Punctuation inside the answer still counts.
+    expect(grade({ type: 'fill', accepted: ['3.5'] }, { type: 'fill', text: '35' })).toBe(false);
+    expect(grade({ type: 'fill', accepted: ['apple'] }, { type: 'fill', text: '.' })).toBe(false);
+  });
+
+  it('A2b: old and new Vietnamese tone placement on oa/oe/uy are the same answer (canonical: old style)', () => {
+    expect(normalizeText('hoà')).toBe('hòa');
+    expect(normalizeText('Thuý')).toBe('thúy');
+    expect(normalizeText('hoè')).toBe('hòe');
+    expect(normalizeText('khoẻ')).toBe('khỏe');
+    expect(grade({ type: 'fill', accepted: ['hòa bình'] }, { type: 'fill', text: 'Hoà bình' })).toBe(true);
+    expect(grade({ type: 'fill', accepted: ['thuỷ'] }, { type: 'fill', text: 'thủy' })).toBe(true);
+    // A final consonant fixes the mark on the second vowel in both styles: left alone.
+    expect(normalizeText('hoàn toàn')).toBe('hoàn toàn');
+    expect(normalizeText('thuyền')).toBe('thuyền');
+  });
+});
